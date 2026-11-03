@@ -7,8 +7,10 @@ import {
   Wallet,
   CreditCard,
   Banknote,
+  type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import axios from "axios";
 import { formatCurrency } from "@/lib/utils";
 
 import { type Account } from "@/types/account";
@@ -48,7 +50,7 @@ interface AccountsTableProps {
 
 const accountTypeConfig: Record<
   string,
-  { label: string; icon: any; color: string }
+  { label: string; icon: LucideIcon; color: string }
 > = {
   efectivo: {
     label: "Efectivo",
@@ -68,6 +70,34 @@ const accountTypeConfig: Record<
   },
 };
 
+function AvailableCredit({ account }: { account: Account }) {
+  const currency = account.currency ?? "PEN";
+
+  if (
+    account.availableCredit === null ||
+    account.availableCredit === undefined
+  ) {
+    return <span className="text-muted-foreground">—</span>;
+  }
+
+  return (
+    <div>
+      <div
+        className={
+          account.availableCredit < 0 ? "font-medium text-red-600" : "font-medium"
+        }
+      >
+        {formatCurrency(account.availableCredit, currency)}
+      </div>
+      {account.creditLimit !== undefined && (
+        <div className="text-xs text-muted-foreground">
+          de {formatCurrency(account.creditLimit, currency)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AccountsTable({
   accounts,
   onEdit,
@@ -85,9 +115,12 @@ export default function AccountsTable({
       await accountService.delete(accountToDelete.id);
       toast.success("Cuenta eliminada exitosamente");
       onRefresh();
-    } catch (error: any) {
-      const message =
-        error.response?.data?.message || "Error al eliminar la cuenta";
+    } catch (error: unknown) {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.error ||
+          error.response?.data?.message ||
+          "Error al eliminar la cuenta"
+        : "Error al eliminar la cuenta";
       toast.error(message);
       console.error("Delete account error:", error);
     } finally {
@@ -102,9 +135,12 @@ export default function AccountsTable({
       await accountService.toggleStatus(account.id);
       toast.success(`Cuenta ${account.isActive ? "desactivada" : "activada"}`);
       onRefresh();
-    } catch (error: any) {
-      const message =
-        error.response?.data?.message || "Error al cambiar el estado";
+    } catch (error: unknown) {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.error ||
+          error.response?.data?.message ||
+          "Error al cambiar el estado"
+        : "Error al cambiar el estado";
       toast.error(message);
       console.error("Toggle account status error:", error);
     }
@@ -133,8 +169,9 @@ export default function AccountsTable({
               <TableRow>
                 <TableHead>Cuenta</TableHead>
                 <TableHead>Tipo</TableHead>
-                <TableHead className="text-right">Saldo</TableHead>
-                <TableHead className="text-right">Límite</TableHead>
+                <TableHead className="text-right">Saldo actual</TableHead>
+                <TableHead className="text-right">Deuda actual</TableHead>
+                <TableHead className="text-right">Crédito disponible</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
@@ -144,19 +181,18 @@ export default function AccountsTable({
                 const typeConfig =
                   accountTypeConfig[account.type] || accountTypeConfig.efectivo;
                 const Icon = typeConfig.icon;
+                const currency = account.currency ?? "PEN";
+                const isCreditCard = account.type === "tarjeta_credito";
+
                 return (
                   <TableRow key={account.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <div
-                          className="w-10 h-10 rounded-full flex items-center justify-center"
-                          // style={{ backgroundColor: account?.color }}
-                        >
+                        <div className="w-10 h-10 rounded-full flex items-center justify-center">
                           <Icon className="h-5 w-5" />
                         </div>
                         <div>
                           <div className="font-medium">{account.name}</div>
-                          {/* <div className="text-sm text-gray-500">{account.currency}</div> */}
                         </div>
                       </div>
                     </TableCell>
@@ -166,13 +202,21 @@ export default function AccountsTable({
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right font-medium">
-                      {formatCurrency(account.balance, account.currency ?? "PEN")}
-                      {/* {account.balance} */}
+                      {isCreditCard
+                        ? "—"
+                        : formatCurrency(account.currentBalance, currency)}
                     </TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      {account.type === "tarjeta_credito" && account.creditLimit
-                        ? formatCurrency(account.creditLimit, account.currency ?? "PEN")
+                    <TableCell className="text-right">
+                      {isCreditCard
+                        ? formatCurrency(account.debt ?? 0, currency)
                         : "—"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {isCreditCard ? (
+                        <AvailableCredit account={account} />
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Badge
@@ -223,15 +267,14 @@ export default function AccountsTable({
           {accounts.map((account) => {
             const typeConfig = accountTypeConfig[account.type];
             const Icon = typeConfig.icon;
+            const currency = account.currency ?? "PEN";
+            const isCreditCard = account.type === "tarjeta_credito";
 
             return (
               <div key={account.id} className="p-4 space-y-3">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                      // style={{ backgroundColor: account.color + '20' }}
-                    >
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0">
                       <Icon className="h-5 w-5" />
                     </div>
                     <div>
@@ -283,21 +326,29 @@ export default function AccountsTable({
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-sm">
-                  <div>
-                    <div className="text-muted-foreground">Saldo</div>
-                    <div className="font-medium">
-                      {formatCurrency(account.balance, "PEN")}
-                    </div>
-                  </div>
-                  {account.type === "tarjeta_credito" &&
-                    account.creditLimit && (
+                  {isCreditCard ? (
+                    <>
                       <div>
-                        <div className="text-muted-foreground">Límite</div>
+                        <div className="text-muted-foreground">Deuda actual</div>
                         <div className="font-medium">
-                          {formatCurrency(account.creditLimit, "PEN")}
+                          {formatCurrency(account.debt ?? 0, currency)}
                         </div>
                       </div>
-                    )}
+                      <div>
+                        <div className="text-muted-foreground">
+                          Crédito disponible
+                        </div>
+                        <AvailableCredit account={account} />
+                      </div>
+                    </>
+                  ) : (
+                    <div>
+                      <div className="text-muted-foreground">Saldo actual</div>
+                      <div className="font-medium">
+                        {formatCurrency(account.currentBalance, currency)}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -315,7 +366,6 @@ export default function AccountsTable({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            {/* <AlertDialogCancel>Cancelar</AlertDialogCancel> */}
             <AlertDialogAction
               onClick={handleDelete}
               disabled={loading}

@@ -1,4 +1,4 @@
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Loader2, Wallet, CreditCard, Banknote } from "lucide-react";
@@ -17,6 +17,8 @@ import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 import type { Card } from "@/types/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { currencyOptions, type Currency } from "@/types/currency";
+import { formatCurrency } from "@/lib/utils";
+import { numberOrUndefined, toDateInput } from "@/lib/form";
 import axios from "axios";
 
 interface AccountFormProps {
@@ -38,17 +40,6 @@ const currencies = Object.values(currencyOptions) as Array<{
   label: string;
 }>;
 
-// const colors = [
-//   "#3b82f6",
-//   "#ef4444",
-//   "#10b981",
-//   "#f59e0b",
-//   "#8b5cf6",
-//   "#ec4899",
-//   "#14b8a6",
-//   "#f97316",
-// ];
-
 export default function AccountForm({
   account,
   creditCards,
@@ -62,11 +53,13 @@ export default function AccountForm({
     defaultValues: {
       name: account?.name || "",
       type: account?.type || "efectivo",
-      balance: account?.balance || 0,
+      openingBalance: account?.openingBalance ?? 0,
+      openingBalanceDate: account?.openingBalanceDate
+        ? toDateInput(account.openingBalanceDate)
+        : toDateInput(new Date()),
       creditLimit: account?.creditLimit || 0,
-      currency: account?.currency || 'PEN',
+      currency: account?.currency || "PEN",
       creditCardId: account?.creditCardId ?? null,
-      // color: account?.color || '#3b82f6',
       isActive: account?.isActive ?? true,
       isDefault: account?.isDefault ?? false,
     },
@@ -77,8 +70,9 @@ export default function AccountForm({
     label: `${creditCard.brand} (${creditCard.name})`,
   }));
 
-  const accountType = form.watch("type");
-  //   const selectedColor = form.watch("color");
+  const accountType = useWatch({ control: form.control, name: "type" });
+  const isCreditCard = accountType === "tarjeta_credito";
+  const accountCurrency = account?.currency ?? "PEN";
 
   const onSubmit = async (data: AccountFormData) => {
     try {
@@ -91,27 +85,27 @@ export default function AccountForm({
       }
       onSuccess?.();
     } catch (error: unknown) {
-            const apiErrors = axios.isAxiosError(error)
-                ? error.response?.data?.errors
-                : undefined;
+      const apiErrors = axios.isAxiosError(error)
+        ? error.response?.data?.errors
+        : undefined;
 
-            if (Array.isArray(apiErrors)) {
-                for (const apiError of apiErrors) {
-                    const field = apiError.path as keyof AccountFormData;
-                    if (field in form.getValues()) {
-                        form.setError(field, {
-                            type: "server",
-                            message: apiError.msg,
-                        });
-                    } else {
-                        form.setError("root", {
-                            type: "server",
-                            message: apiError.msg,
-                        })
-                    }
-                }
-            }
+      if (Array.isArray(apiErrors)) {
+        for (const apiError of apiErrors) {
+          const field = apiError.path as keyof AccountFormData;
+          if (field in form.getValues()) {
+            form.setError(field, {
+              type: "server",
+              message: apiError.msg,
+            });
+          } else {
+            form.setError("root", {
+              type: "server",
+              message: apiError.msg,
+            });
+          }
         }
+      }
+    }
   };
 
   return (
@@ -132,7 +126,7 @@ export default function AccountForm({
                   form.setValue("creditCardId", null, {
                     shouldDirty: true,
                     shouldValidate: true,
-                  })
+                  });
 
                   form.setValue("creditLimit", undefined, {
                     shouldDirty: true,
@@ -197,47 +191,74 @@ export default function AccountForm({
         <FieldError errors={[form.formState.errors.currency]} />
       </Field>
 
-      {accountType === "tarjeta_credito" && (
+      <Field orientation="horizontal">
+        <FieldLabel>{isCreditCard ? "Deuda inicial" : "Saldo inicial"}</FieldLabel>
+        <Input
+          type="number"
+          placeholder="0.00"
+          step={0.01}
+          {...form.register("openingBalance", {
+            setValueAs: numberOrUndefined,
+          })}
+        />
+        <FieldError errors={[form.formState.errors.openingBalance]} />
+        <FieldDescription>
+          {isCreditCard
+            ? "Deuda al inicio de la fecha indicada (importe positivo). No es la deuda actual."
+            : "Saldo de la cuenta al inicio de la fecha indicada. No es el saldo actual."}
+        </FieldDescription>
+      </Field>
+
+      <Field orientation="horizontal">
+        <FieldLabel>Fecha del saldo inicial</FieldLabel>
+        <Input type="date" required {...form.register("openingBalanceDate")} />
+        <FieldError errors={[form.formState.errors.openingBalanceDate]} />
+        <FieldDescription>
+          Solo cuentan los movimientos registrados desde el inicio de este día.
+        </FieldDescription>
+      </Field>
+
+      {isCreditCard && (
         <>
           <Field>
-                  <FieldLabel>Tarjeta de crédito</FieldLabel>
-                  <Controller
-                    control={form.control}
-                    name="creditCardId"
-                    render={({ field }) => (
-                      <Select
-                        items={creditCardOptions}
-                        value={field.value === null ? null : String(field.value)}
-                        onValueChange={(value) => {
-                          field.onChange(value ? Number(value) : null);
-                        }}
+            <FieldLabel>Tarjeta de crédito</FieldLabel>
+            <Controller
+              control={form.control}
+              name="creditCardId"
+              render={({ field }) => (
+                <Select
+                  items={creditCardOptions}
+                  value={field.value === null ? null : String(field.value)}
+                  onValueChange={(value) => {
+                    field.onChange(value ? Number(value) : null);
+                  }}
+                >
+                  <SelectTrigger
+                    className="w-full"
+                    aria-invalid={!!form.formState.errors.creditCardId}
+                  >
+                    <SelectValue>
+                      {(value) =>
+                        creditCardOptions.find(
+                          (option) => option.value === String(value),
+                        )?.label ?? "Selecciona una tarjeta"
+                      }
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {creditCardOptions?.map((creditCard) => (
+                      <SelectItem
+                        key={creditCard.value}
+                        value={creditCard.value}
                       >
-                        <SelectTrigger 
-                          className="w-full" 
-                          aria-invalid={!!form.formState.errors.creditCardId}
-                        >
-                          <SelectValue>
-                            {(value) => 
-                              creditCardOptions.find(
-                                (option) => option.value === String(value),
-                              )?.label ?? "Selecciona una tarjeta"
-                            }
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {creditCardOptions?.map((creditCard) => (
-                            <SelectItem
-                              key={creditCard.value}
-                              value={creditCard.value}
-                            >
-                              {creditCard.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  <FieldError errors={[form.formState.errors.creditCardId]} />
+                        {creditCard.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <FieldError errors={[form.formState.errors.creditCardId]} />
           </Field>
           <Field orientation="horizontal">
             <FieldLabel>Límite de Crédito</FieldLabel>
@@ -247,16 +268,9 @@ export default function AccountForm({
               min={0}
               step={0.01}
               required
-              {...form.register("creditLimit", { 
-                setValueAs: (value) => {
-                  if (value === "") {
-                    return undefined;
-                  }
-
-                  const numberValue = Number(value);
-                  return Number.isNaN(numberValue) ? undefined : numberValue;
-                },
-               })}
+              {...form.register("creditLimit", {
+                setValueAs: numberOrUndefined,
+              })}
             />
             <FieldError errors={[form.formState.errors.creditLimit]} />
             <FieldDescription>
@@ -265,6 +279,38 @@ export default function AccountForm({
             </FieldDescription>
           </Field>
         </>
+      )}
+
+      {isEditing && account && (
+        <div className="space-y-2 rounded-lg border bg-muted/40 p-4 text-sm">
+          <div className="font-medium">Saldo actual calculado</div>
+          {isCreditCard ? (
+            <>
+              <div className="flex justify-between">
+                <span>Deuda actual</span>
+                <span>{formatCurrency(account.debt ?? 0, accountCurrency)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Crédito disponible</span>
+                <span>
+                  {account.availableCredit === null ||
+                  account.availableCredit === undefined
+                    ? "Sin límite"
+                    : formatCurrency(account.availableCredit, accountCurrency)}
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="flex justify-between">
+              <span>Saldo actual</span>
+              <span>{formatCurrency(account.currentBalance, accountCurrency)}</span>
+            </div>
+          )}
+          <p className="text-muted-foreground">
+            Si cambias el saldo inicial o su fecha, el saldo actual se
+            recalcula y los movimientos anteriores a esa fecha dejan de contar.
+          </p>
+        </div>
       )}
 
       {form.formState.errors ? (

@@ -1,23 +1,72 @@
 import api from "@/services/api";
 import { fromMinor, fromMinorOrNull, toMinor, toMinorOrNull } from "@/lib/money";
-import { type Account, type AccountFormData } from "@/types/account";
+import {
+  type Account,
+  type AccountFormData,
+  type AccountType,
+} from "@/types/account";
+import type { Currency } from "@/types/currency";
 
-const normalize = (account: Account): Account => ({
-  ...account,
-  balance: fromMinor(account.balance) ?? 0,
-  creditLimit: fromMinorOrNull(account.creditLimit) ?? undefined,
-});
+interface AccountApi {
+  id: number;
+  userId: number;
+  creditCardId: number | null;
+  name: string;
+  type: AccountType;
+  currency?: Currency;
+  openingBalanceMinor: string;
+  openingBalanceDate: string;
+  currentBalanceMinor: string;
+  debtMinor?: string | null;
+  availableCreditMinor?: string | null;
+  creditLimit?: string | null;
+  isActive?: boolean;
+  isDefault?: boolean;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string | null;
+}
 
-const toPayload = (accountData: AccountFormData) => ({
-  ...accountData,
-  balance: toMinor(accountData.balance),
-  creditLimit: toMinorOrNull(accountData.creditLimit) ?? undefined,
-});
+const normalize = (account: AccountApi): Account => {
+  const {
+    openingBalanceMinor,
+    openingBalanceDate,
+    currentBalanceMinor,
+    debtMinor,
+    availableCreditMinor,
+    creditLimit,
+    ...rest
+  } = account;
+
+  return {
+    ...rest,
+    id: String(rest.id),
+    openingBalance: fromMinor(openingBalanceMinor) ?? 0,
+    openingBalanceDate,
+    currentBalance: fromMinor(currentBalanceMinor) ?? 0,
+    debt: fromMinorOrNull(debtMinor),
+    availableCredit: fromMinorOrNull(availableCreditMinor),
+    creditLimit: fromMinorOrNull(creditLimit) ?? undefined,
+  };
+};
+
+const toPayload = (accountData: AccountFormData) => {
+  const { openingBalance, openingBalanceDate, ...rest } = accountData;
+
+  return {
+    ...rest,
+    openingBalanceMinor: toMinor(openingBalance),
+    openingBalanceDate: openingBalanceDate
+      ? new Date(`${openingBalanceDate}T00:00:00`).toISOString()
+      : undefined,
+    creditLimit: toMinorOrNull(accountData.creditLimit) ?? undefined,
+  };
+};
 
 export const accountService = {
   getAll: async (): Promise<Account[]> => {
     const { data } = await api.get("/accounts");
-    return (data as Account[]).map(normalize);
+    return (data as AccountApi[]).map(normalize);
   },
 
   getById: async (id: string): Promise<Account> => {

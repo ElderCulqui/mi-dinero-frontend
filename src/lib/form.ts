@@ -51,9 +51,16 @@ export const numberOrNull = (value: string): number | null => {
     return Number.isNaN(parsed) ? null : parsed;
 }
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
 export const toDateTimeLocal = (value: string | Date): string => {
     const date = typeof value === "string" ? new Date(value) : value;
-    const pad = (n: number) => String(n).padStart(2, "0");
 
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
+export const toDateInput = (value: string | Date): string => {
+    const date = typeof value === "string" ? new Date(value) : value;
+
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };

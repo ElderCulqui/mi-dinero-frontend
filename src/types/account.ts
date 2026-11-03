@@ -6,11 +6,15 @@ export type AccountType = "efectivo" | "cuenta_bancaria" | "tarjeta_credito";
 export interface Account {
   id: string;
   userId: number;
-  creditCardId: number;
+  creditCardId: number | null;
   name: string;
   type: AccountType;
   currency?: Currency;
-  balance: number;
+  openingBalance: number;
+  openingBalanceDate: string;
+  currentBalance: number;
+  debt?: number | null;
+  availableCredit?: number | null;
   creditLimit?: number;
   isActive?: boolean;
   isDefault?: boolean;
@@ -28,7 +32,10 @@ export const accountSchema = z
     type: z.enum(["efectivo", "cuenta_bancaria", "tarjeta_credito"]),
     creditCardId: z.number().nullable().optional(),
     currency: z.enum(["PEN", "USD"]).optional(),
-    balance: z.number().optional(),
+    openingBalance: z.number().optional(),
+    openingBalanceDate: z
+      .string()
+      .min(1, "La fecha del saldo inicial es obligatoria"),
     creditLimit: z.number().min(0).optional(),
     isActive: z.boolean().default(true),
     isDefault: z.boolean().default(false),
