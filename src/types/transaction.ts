@@ -1,6 +1,7 @@
 import z from "zod";
 import type { TransactionType } from "./transactionType";
 import type { Currency } from "./currency";
+import type { PaginatedResponse, Pagination } from "./pagination";
 
 export type TxnStatus = "ejecutado" | "anulado";
 
@@ -41,19 +42,9 @@ export interface Transaction {
     category: TransactionCategory | null;
 }
 
-export interface TransactionPagination {
-  page: number;
-  pageSize: number;
-  total: number;
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
-}
+export type TransactionPagination = Pagination;
 
-export interface TransactionsResponse { 
-  data: Transaction[],
-  pagination: TransactionPagination
-}
+export type TransactionsResponse = PaginatedResponse<Transaction>;
 
 export const transactionSchema = z.object({
   accountId: z

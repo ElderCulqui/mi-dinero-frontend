@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Currency } from "./currency"
+import type { Pagination } from "./pagination";
 
 export interface TransferAccount {
     id: number;
@@ -27,6 +28,8 @@ export interface Transfer {
     fromAccount?: TransferAccount;
     toAccount?: TransferAccount;
 }
+
+export type TransferPagination = Pagination;
 
 export const transferSchema = z
     .object({
