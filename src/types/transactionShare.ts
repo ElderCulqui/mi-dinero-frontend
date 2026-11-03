@@ -1,6 +1,13 @@
 import { z } from "zod";
 import type { Contact } from "./contact";
-import type { Transaction } from "./transaction";
+import type {
+  Transaction,
+  TransactionAccount,
+  TransactionCategory,
+  TxnStatus,
+} from "./transaction";
+import type { TransactionType } from "./transactionType";
+import type { Currency } from "./currency";
 
 export type ShareStatus = "pendiente" | "cobrado";
 
@@ -20,6 +27,44 @@ export interface TransactionShare {
     deletedAt?: string | null;
     contact?: Contact;
     reimbursementTxn?: Transaction;
+}
+
+export interface ContactShareTransaction {
+    id: number;
+    date: string;
+    description: string | null;
+    amount: number;
+    type: TransactionType;
+    status: TxnStatus;
+    account: TransactionAccount;
+    category: TransactionCategory | null;
+}
+
+export interface ContactShare {
+    id: number;
+    transactionId: number;
+    contactId: number;
+    amount: number;
+    status: ShareStatus;
+    paidDate: string | null;
+    settlementRate: number | null;
+    settlementCurrency: Currency | null;
+    settlementAmount: number | null;
+    reimbursementTxnId: number | null;
+    createdAt: string;
+    updatedAt: string;
+    transaction: ContactShareTransaction;
+}
+
+export interface ContactShareCurrencyTotal {
+    currency: Currency;
+    amount: number;
+    count: number;
+}
+
+export interface ContactSharesSummary {
+    pending: ContactShareCurrencyTotal[];
+    collected: ContactShareCurrencyTotal[];
 }
 
 export const collectShareSchema = z.object({

@@ -9,6 +9,7 @@ import Cards from "@/pages/Cards";
 import CardShow from "./pages/CardShow";
 import Transactions from "./pages/Transactions";
 import Contacts from "./pages/Contacts";
+import ContactShow from "./pages/ContactShow";
 import Transfers from "./pages/Transfers";
 import Loans from "./pages/Loans";
 import InstallmentPlans from "./pages/InstallmentPlans";
@@ -77,6 +78,14 @@ function App() {
           element={
             <ProtectedRoute>
               <Contacts />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/contacts/:id"
+          element={
+            <ProtectedRoute>
+              <ContactShow />
             </ProtectedRoute>
           }
         />

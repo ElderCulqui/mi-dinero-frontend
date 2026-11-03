@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import AppLayout from "@/components/layouts/AppLayout";
@@ -18,6 +19,7 @@ import type { Contact } from "@/types/contact";
 import { getApiErrorMessage } from "@/lib/utils";
 
 export default function Contacts() {
+    const navigate = useNavigate();
     const [contacts, setContacts] = useState<Contact[]>([]);
     const [loading, setLoading] = useState(true);
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -77,6 +79,7 @@ export default function Contacts() {
             ) : (
                 <ContactsTable
                 contacts={contacts}
+                onView={(contact) => navigate(`/contacts/${contact.id}`)}
                 onEdit={handleEdit}
                 onRefresh={fetchContacts}
                 />

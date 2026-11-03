@@ -61,6 +61,19 @@ export default function CollectShareDialog({
 
   useEffect(() => {
     if (!open) return;
+
+    form.reset({
+      accountId: undefined,
+      settlementAmount: share?.amount ?? undefined,
+      settlementRate: null,
+      date: toDateTimeLocal(new Date()),
+      categoryId: null,
+      description: "",
+    });
+  }, [open, share, form]);
+
+  useEffect(() => {
+    if (!open) return;
     let cancelled = false;
     const load = async () => {
       setLoadingCatalogs(true);

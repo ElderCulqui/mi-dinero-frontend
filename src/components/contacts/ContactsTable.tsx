@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MoreHorizontal, Pencil, Trash2, Users } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { type Contact } from "@/types/contact";
@@ -34,12 +34,14 @@ import {
 
 interface ContactsTableProps {
     contacts: Contact[];
+    onView: (contact: Contact) => void;
     onEdit: (contact: Contact) => void;
     onRefresh: () => void;
 }
 
 export default function ContactsTable({
     contacts,
+    onView,
     onEdit,
     onRefresh,
 }: ContactsTableProps) {
@@ -91,7 +93,15 @@ export default function ContactsTable({
                 <TableBody>
                     {contacts.map((contact) => (
                     <TableRow key={contact.id}>
-                        <TableCell className="font-medium">{contact.name}</TableCell>
+                        <TableCell className="font-medium">
+                        <button
+                            type="button"
+                            className="text-left hover:underline"
+                            onClick={() => onView(contact)}
+                        >
+                            {contact.name}
+                        </button>
+                        </TableCell>
                         <TableCell className="text-muted-foreground max-w-56 truncate">
                         {contact.note || "Sin nota"}
                         </TableCell>
@@ -102,6 +112,10 @@ export default function ContactsTable({
                                 <MoreHorizontal className="h-4 w-4" />
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => onView(contact)}>
+                                <UserRound className="mr-2 h-4 w-4" />
+                                Ver detalle
+                                </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => onEdit(contact)}>
                                 <Pencil className="mr-2 h-4 w-4" />
                                 Editar
