@@ -1,4 +1,5 @@
 import api from "@/services/api";
+import { fromMinorOrNull, toMinorOrNull } from "@/lib/money";
 import type { 
     BillingCycle,
     BillingCycleFormData,
@@ -7,12 +8,22 @@ import type {
 const cardsPath = "/credit-cards";
 const cyclesPath = "/billing-cycles";
 
+const normalize = (cycle: BillingCycle): BillingCycle => ({
+    ...cycle,
+    bankAmount: fromMinorOrNull(cycle.bankAmount),
+});
+
+const toPayload = (cycleData: BillingCycleFormData) => ({
+    ...cycleData,
+    bankAmount: toMinorOrNull(cycleData.bankAmount),
+});
+
 export const billingCycleService = {
     getByCardId: async (cardId: string): Promise<BillingCycle[]> => {
         const { data } = await api.get(
             `${cardsPath}/${cardId}/billing-cycles`
         ); 
-        return data;
+        return (data as BillingCycle[]).map(normalize);
     },
 
     create: async (
@@ -21,9 +32,9 @@ export const billingCycleService = {
     ) : Promise<BillingCycle> => {
         const { data } = await api.post(
             `${cardsPath}/${cardId}/billing-cycles`,
-            cycleData
+            toPayload(cycleData),
         );
-        return data;
+        return normalize(data);
     },
 
     update : async (
@@ -32,9 +43,9 @@ export const billingCycleService = {
     ) : Promise<BillingCycle> => {
         const { data } = await api.put(
             `${cyclesPath}/${cycleId}`,
-            cycleData,
+            toPayload(cycleData),
         )
-        return data;
+        return normalize(data);
     },
 
     delete : async (cycleId : number) : Promise<void> => {
