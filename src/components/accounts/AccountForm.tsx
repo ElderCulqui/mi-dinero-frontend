@@ -18,7 +18,7 @@ import type { Card } from "@/types/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { currencyOptions, type Currency } from "@/types/currency";
 import { formatCurrency } from "@/lib/utils";
-import { numberOrUndefined, toDateInput } from "@/lib/form";
+import { numberOrUndefined, toDateInput, toDateInputFromDateOnly } from "@/lib/form";
 import axios from "axios";
 
 interface AccountFormProps {
@@ -55,7 +55,7 @@ export default function AccountForm({
       type: account?.type || "efectivo",
       openingBalance: account?.openingBalance ?? 0,
       openingBalanceDate: account?.openingBalanceDate
-        ? toDateInput(account.openingBalanceDate)
+        ? toDateInputFromDateOnly(account.openingBalanceDate)
         : toDateInput(new Date()),
       creditLimit: account?.creditLimit || 0,
       currency: account?.currency || "PEN",

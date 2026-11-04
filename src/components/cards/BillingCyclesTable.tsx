@@ -3,7 +3,7 @@ import { CalendarDays, FileText, MoreHorizontal, Pencil, Trash2 } from "lucide-r
 import type { BillingCycle } from "@/types/billingCycle";
 import type { Currency } from "@/types/currency";
 import { currencyOptions } from "@/types/currency";
-import { formatCurrency, formatDate, getApiErrorMessage } from "@/lib/utils";
+import { formatCurrency, formatDateOnly, getApiErrorMessage } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -154,13 +154,13 @@ export default function BillingCyclesTable({
                   <TableRow key={cycle.id}>
                     <TableCell>
                       <div className="font-medium">
-                        {formatDate(cycle.periodStart, "dd/MM/yyyy")} -{" "}
-                        {formatDate(cycle.periodEnd, "dd/MM/yyyy")}
+                        {formatDateOnly(cycle.periodStart)} -{" "}
+                        {formatDateOnly(cycle.periodEnd)}
                       </div>
                     </TableCell>
 
                     <TableCell>
-                      {formatDate(cycle.dueDate, "dd/MM/yyyy")}
+                      {formatDateOnly(cycle.dueDate)}
                     </TableCell>
 
                     <TableCell className="text-right font-medium">
@@ -228,8 +228,8 @@ export default function BillingCyclesTable({
                   <div>
                     <p className="font-medium">Periodo</p>
                     <p className="text-sm text-muted-foreground">
-                      {formatDate(cycle.periodStart, "dd/MM/yyyy")} -{" "}
-                      {formatDate(cycle.periodEnd, "dd/MM/yyyy")}
+                      {formatDateOnly(cycle.periodStart)} -{" "}
+                      {formatDateOnly(cycle.periodEnd)}
                     </p>
                   </div>
 
@@ -242,7 +242,7 @@ export default function BillingCyclesTable({
                   <div>
                     <p className="text-muted-foreground">Vencimiento</p>
                     <p className="font-medium">
-                      {formatDate(cycle.dueDate, "dd/MM/yyyy")}
+                      {formatDateOnly(cycle.dueDate)}
                     </p>
                   </div>
 

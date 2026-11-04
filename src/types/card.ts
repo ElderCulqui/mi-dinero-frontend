@@ -6,6 +6,7 @@ export interface Card {
   name: string;
   brand: string;
   bankCurrency: Currency;
+  timezone: string;
   isActive: boolean;
 }
 
@@ -16,6 +17,7 @@ export const cardSchema = z.object({
     .max(50, "El nombre no puede exceder 50 caracteres"),
   brand: z.string().min(1, "La marca es obligatoria"),
   bankCurrency: z.enum(["USD", "PEN"]),
+  timezone: z.string().min(1, "La zona horaria es obligatoria"),
   isActive: z.boolean(),
 });
 

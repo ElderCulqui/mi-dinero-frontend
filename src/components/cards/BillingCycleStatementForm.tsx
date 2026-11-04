@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { FormActions, FormInput, FormSelect } from "@/components/form";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { applyApiErrors, numberOrUndefined, toDateTimeLocal } from "@/lib/form";
+import { formatDateOnly } from "@/lib/utils";
 import { billingCycleService } from "@/services/billingCycleService";
 import {
     billingCycleStatementSchema,
@@ -76,9 +77,9 @@ export default function BillingCycleStatementForm({
             <div className="flex items-start gap-3 rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">
                 <FileText className="mt-0.5 h-4 w-4 shrink-0" />
                 <p>
-                    Periodo {new Date(cycle.periodStart).toLocaleDateString("es-PE")} —{" "}
-                    {new Date(cycle.periodEnd).toLocaleDateString("es-PE")}. Vence el{" "}
-                    {new Date(cycle.dueDate).toLocaleDateString("es-PE")}.
+                    Periodo {formatDateOnly(cycle.periodStart)} —{" "}
+                    {formatDateOnly(cycle.periodEnd)}. Vence el{" "}
+                    {formatDateOnly(cycle.dueDate)}.
                 </p>
             </div>
 

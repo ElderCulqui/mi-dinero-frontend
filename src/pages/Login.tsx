@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { useAuthStore } from "../stores/authStore";
 import api from "../services/api";
+import { getApiErrorMessage } from "@/lib/utils";
 import { loginSchema, type LoginFormData } from "../types/auth";
 
 import {
@@ -31,12 +32,15 @@ export default function Login() {
 
   const onSubmit = async (data: LoginFormData) => {
     try {
-      const response = await api.post("/auth/login", data);
+      const response = await api.post("/auth/login", {
+        ...data,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
       setAuth(response.data.user, response.data.token);
       toast.success("Login successful!");
       navigate("/dashboard");
-    } catch (error: any) {
-      const message = error.response?.data?.message || "Login failed";
+    } catch (error: unknown) {
+      const message = getApiErrorMessage(error, "Login failed");
       toast.error(message);
       console.error("Login error:", error);
     }

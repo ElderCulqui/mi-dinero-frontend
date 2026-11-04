@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDateOnly } from "@/lib/utils";
 import type { ContactDebt } from "@/types/contactDebt";
 
 interface ContactDebtsTableProps {
@@ -111,7 +111,7 @@ export default function ContactDebtsTable({
                 </TableCell>
 
                 <TableCell className="whitespace-nowrap">
-                  {formatDate(debt.date, "dd/MM/yyyy")}
+                  {formatDateOnly(debt.date)}
                 </TableCell>
 
                 <TableCell>

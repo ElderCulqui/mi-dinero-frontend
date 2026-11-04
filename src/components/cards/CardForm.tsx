@@ -48,6 +48,7 @@ export default function CardForm({
       name: card?.name || "",
       brand: card?.brand || "",
       bankCurrency: card?.bankCurrency || "PEN",
+      timezone: card?.timezone || "America/Lima",
       isActive: card?.isActive ?? true,
     },
   });
@@ -121,6 +122,20 @@ export default function CardForm({
           )}
         />
         <FieldError errors={[form.formState.errors.bankCurrency]} />
+      </Field>
+
+      <Field>
+        <FieldLabel htmlFor="card-timezone">Zona horaria del banco</FieldLabel>
+        <Input
+          id="card-timezone"
+          type="text"
+          placeholder="America/Lima"
+          {...form.register("timezone")}
+        />
+        <FieldError errors={[form.formState.errors.timezone]} />
+        <FieldDescription>
+          Se usa para asignar las compras al ciclo de facturación del banco.
+        </FieldDescription>
       </Field>
 
       <Field orientation="horizontal">

@@ -56,9 +56,7 @@ const toPayload = (accountData: AccountFormData) => {
   return {
     ...rest,
     openingBalanceMinor: toMinor(openingBalance),
-    openingBalanceDate: openingBalanceDate
-      ? new Date(`${openingBalanceDate}T00:00:00`).toISOString()
-      : undefined,
+    openingBalanceDate: openingBalanceDate || undefined,
     creditLimit: toMinorOrNull(accountData.creditLimit) ?? undefined,
   };
 };

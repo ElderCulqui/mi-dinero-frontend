@@ -23,6 +23,15 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
       ) {
         return data.message;
       }
+
+      if (
+        typeof data === "object" &&
+        data !== null &&
+        "error" in data &&
+        typeof data.error === "string"
+      ) {
+        return data.error;
+      }
     }
   }
 
@@ -44,4 +53,17 @@ export function formatDate(
 ): string {
   const date = typeof value === "string" ? parseISO(value) : value;
   return format(date, pattern, { locale: es });
+}
+
+export function formatDateOnly(
+  value: string | Date,
+  pattern = "dd/MM/yyyy",
+): string {
+  const dateOnly =
+    typeof value === "string"
+      ? value.slice(0, 10)
+      : value.toISOString().slice(0, 10);
+  const [year, month, day] = dateOnly.split("-").map(Number);
+
+  return format(new Date(year, month - 1, day), pattern, { locale: es });
 }

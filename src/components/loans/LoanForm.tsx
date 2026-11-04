@@ -58,7 +58,7 @@ export default function LoanForm({ loan, onSuccess, onCancel }: Props) {
                     setAccounts(accountList);
                     setCategories(categoryList.filter((c) => c.type === "egreso"));
                 }
-            } catch (error) {
+            } catch {
                 if (!cancelled) toast.error("No se pudieron cargar cuentas y categorías");
             } finally {
                 if (!cancelled) setLoadingCatalogs(false);
@@ -98,7 +98,7 @@ export default function LoanForm({ loan, onSuccess, onCancel }: Props) {
             } else {
                 await loanService.create({
                     ...data,
-                    startDate: new Date(`${data.startDate}T00:00:00.000Z`).toISOString(),
+                    startDate: data.startDate,
                 });
                 toast.success("Préstamo creado exitosamente");
             }

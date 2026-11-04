@@ -97,8 +97,8 @@ export default function InstallmentPlanForm({
       } else {
         await installmentPlanService.create({
           ...data,
-          startDate: new Date(`${data.startDate}T00:00:00.000Z`).toISOString(),
-          firstDueDate: new Date(`${data.firstDueDate}T00:00:00.000Z`).toISOString(),
+          startDate: data.startDate,
+          firstDueDate: data.firstDueDate,
         });
         toast.success("Plan creado exitosamente");
       }

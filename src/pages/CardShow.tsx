@@ -11,7 +11,7 @@ import type { BillingCycle, BillingCycleSummary } from '@/types/billingCycle';
 import type { Card as CardData } from '@/types/card';
 import type { Account } from '@/types/account';
 import { currencyOptions } from '@/types/currency';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDateOnly } from '@/lib/utils';
 import { ArrowLeft, CreditCard, Loader2, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom';
@@ -348,7 +348,7 @@ export default function CardShow() {
                         </p>
                         <p className="font-medium">
                             {nextCycle
-                                ? formatDate(nextCycle.dueDate, "dd/MM/yyyy")
+                                ? formatDateOnly(nextCycle.dueDate)
                                 : "—"}
                         </p>
                     </div>

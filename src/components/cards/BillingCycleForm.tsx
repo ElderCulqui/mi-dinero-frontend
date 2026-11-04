@@ -37,9 +37,9 @@ export default function BillingCycleForm({ cardId, cycle, onSuccess, onCancel}: 
     const onSubmit = async (data: BillingCycleFormData) => {
         const payload = {
             ...data,
-            periodStart: `${data.periodStart}T00:00:00.000Z`,
-            periodEnd: `${data.periodEnd}T23:59:59.999Z`,
-            dueDate: `${data.dueDate}T00:00:00.000Z`,
+            periodStart: data.periodStart,
+            periodEnd: data.periodEnd,
+            dueDate: data.dueDate,
         }
         
         try {

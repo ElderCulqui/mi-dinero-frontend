@@ -64,3 +64,8 @@ export const toDateInput = (value: string | Date): string => {
 
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
+
+export const toDateInputFromDateOnly = (value: string | Date): string =>
+    typeof value === "string"
+        ? value.slice(0, 10)
+        : value.toISOString().slice(0, 10);

@@ -9,7 +9,7 @@ import { RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 import type { ExchangeRate } from "@/types/exchangeRate"
 import { exchangeRateService } from "@/services/exchangeRateService"
-import { cn, formatCurrency, formatDate } from "@/lib/utils"
+import { cn, formatCurrency, formatDateOnly } from "@/lib/utils"
 import { useEffect, useState } from "react"
 
 export default function ExchangeRateCard() {
@@ -69,7 +69,7 @@ export default function ExchangeRateCard() {
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
                     Fuente: {exchangeRate?.source || "N/A"} · {exchangeRate?.side === "buy" ? "Compra" : "Venta"} - {" "}
-                {exchangeRate?.updatedAt ? formatDate(exchangeRate.updatedAt) : "N/A"}
+                {exchangeRate?.date ? formatDateOnly(exchangeRate.date) : "N/A"}
                 </p>
             </CardContent>
         </Card>
