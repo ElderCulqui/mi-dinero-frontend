@@ -1,0 +1,29 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        VITE_API_BASE_URL: /api
+    image: mi-dinero-app:prod
+    container_name: mi_dinero_app
+    expose:
+      - "80"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - local_network
+
+networks:
+  local_network:
+    external: true
+    name: local_network
