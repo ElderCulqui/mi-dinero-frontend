@@ -1,13 +1,17 @@
 import BillingCyclesTable from '@/components/cards/BillingCyclesTable';
+import BillingCycleStatementForm from '@/components/cards/BillingCycleStatementForm';
 import AppLayout from '@/components/layouts/AppLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { billingCycleService } from '@/services/billingCycleService';
 import { cardService } from '@/services/cardService';
-import type { BillingCycle } from '@/types/billingCycle';
+import { accountService } from '@/services/accountService';
+import type { BillingCycle, BillingCycleSummary } from '@/types/billingCycle';
 import type { Card as CardData } from '@/types/card';
+import type { Account } from '@/types/account';
 import { currencyOptions } from '@/types/currency';
+import { formatCurrency, formatDate } from '@/lib/utils';
 import { ArrowLeft, CreditCard, Loader2, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom';
@@ -27,10 +31,15 @@ export default function CardShow() {
 
     const [card, setCard] = useState<CardData>();
     const [cycles, setCycles] = useState<BillingCycle[]>([]);
+    const [accounts, setAccounts] = useState<Account[]>([]);
     const [loading, setLoading] = useState(true);
 
     const [cycleDialogOpen, setCycleDialogOpen] = useState(false);
     const [editingCycle, setEditingCycle] = useState<BillingCycle | undefined>();
+    const [statementDialogOpen, setStatementDialogOpen] = useState(false);
+    const [statementCycle, setStatementCycle] = useState<BillingCycle | undefined>();
+    const [statementSummary, setStatementSummary] =
+        useState<BillingCycleSummary | null>(null);
 
     const fetchCycles = async (cardId: string) => {
         const data = await billingCycleService.getByCardId(cardId);
@@ -61,6 +70,30 @@ export default function CardShow() {
         setEditingCycle(undefined);
     }
 
+    const handleRegisterStatement = (cycle: BillingCycle) => {
+        setStatementCycle(cycle);
+        setStatementDialogOpen(true);
+    };
+
+    const handleStatementSuccess = async () => {
+        setStatementDialogOpen(false);
+        setStatementCycle(undefined);
+
+        if (id) {
+            const [cycleData, accountData] = await Promise.all([
+                billingCycleService.getByCardId(id),
+                accountService.getAll(),
+            ]);
+            setCycles(cycleData);
+            setAccounts(accountData);
+        }
+    };
+
+    const handleStatementCancel = () => {
+        setStatementDialogOpen(false);
+        setStatementCycle(undefined);
+    };
+
     useEffect(() => {
         const cardId = id;
 
@@ -73,13 +106,15 @@ export default function CardShow() {
             try {
                 setLoading(true);
 
-                const [cardData, cycleData] = await Promise.all([
+                const [cardData, cycleData, accountData] = await Promise.all([
                     cardService.getById(id),
-                    billingCycleService.getByCardId(id)
+                    billingCycleService.getByCardId(id),
+                    accountService.getAll(),
                 ]);
 
                 setCard(cardData);
                 setCycles(cycleData);
+                setAccounts(accountData);
             } catch (error) {
                 toast.error("Error al cargar el detalle de la tarjeta");
                 console.error("Fetch card detail error: ", error);
@@ -90,6 +125,35 @@ export default function CardShow() {
 
         fetchCardDetail();
     }, [id]);
+
+    useEffect(() => {
+        const latest = [...cycles]
+            .filter((cycle) => cycle.statementRegisteredAt)
+            .sort(
+                (a, b) =>
+                    new Date(b.periodEnd).getTime() -
+                    new Date(a.periodEnd).getTime(),
+            )[0];
+
+        if (!latest) {
+            setStatementSummary(null);
+            return;
+        }
+
+        let cancelled = false;
+        billingCycleService
+            .getSummary(latest.id)
+            .then((summary) => {
+                if (!cancelled) setStatementSummary(summary);
+            })
+            .catch(() => {
+                if (!cancelled) setStatementSummary(null);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [cycles]);
 
     if (loading) {
         return (
@@ -113,6 +177,30 @@ export default function CardShow() {
     }
 
     const currency = currencyOptions[card.bankCurrency];
+    const money = (value: number | null | undefined) =>
+        value === null || value === undefined
+            ? "—"
+            : formatCurrency(value, card.bankCurrency);
+
+    const penAccount = accounts.find(
+        (account) =>
+            account.creditCardId === Number(card.id) &&
+            account.currency === card.bankCurrency,
+    );
+    const latestStatement = [...cycles]
+        .filter((cycle) => cycle.statementRegisteredAt)
+        .sort(
+            (a, b) =>
+                new Date(b.periodEnd).getTime() -
+                new Date(a.periodEnd).getTime(),
+        )[0];
+    const nextCycle = [...cycles]
+        .filter((cycle) => cycle.status === "abierto")
+        .sort(
+            (a, b) =>
+                new Date(a.dueDate).getTime() -
+                new Date(b.dueDate).getTime(),
+        )[0];
     
     return (
         <AppLayout
@@ -159,6 +247,114 @@ export default function CardShow() {
                 </CardContent>
             </Card>
 
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <CreditCard className="h-5 w-5" />
+                        Resumen de la tarjeta
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground">
+                        {latestStatement
+                            ? "Según el último estado de cuenta registrado."
+                            : "Registra un estado de cuenta para ver la línea utilizada y el crédito disponible del banco."}
+                    </p>
+                </CardHeader>
+
+                <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                        <p className="text-sm text-muted-foreground">
+                            Línea de crédito
+                        </p>
+                        <p className="font-medium">
+                            {money(penAccount?.creditLimit)}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p className="text-sm text-muted-foreground">
+                            Línea utilizada
+                        </p>
+                        <p className="font-medium">
+                            {money(latestStatement?.lineUsed)}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p className="text-sm text-muted-foreground">
+                            Crédito disponible
+                        </p>
+                        <p className="font-medium">
+                            {money(penAccount?.availableCredit)}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p className="text-sm text-muted-foreground">
+                            Monto facturado
+                        </p>
+                        <p className="font-medium">
+                            {money(latestStatement?.bankAmount)}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p className="text-sm text-muted-foreground">
+                            Saldo total
+                        </p>
+                        <p className="font-medium">
+                            {money(latestStatement?.totalBalance)}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p className="text-sm text-muted-foreground">
+                            Total calculado por la app
+                        </p>
+                        <p className="font-medium">
+                            {statementSummary
+                                ? formatCurrency(
+                                      statementSummary.computedTotalBankAmount,
+                                      card.bankCurrency,
+                                  )
+                                : "—"}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p className="text-sm text-muted-foreground">
+                            Diferencia vs estado
+                        </p>
+                        <p
+                            className={
+                                statementSummary &&
+                                statementSummary.difference !== null &&
+                                statementSummary.difference !== 0
+                                    ? "font-medium text-destructive"
+                                    : "font-medium"
+                            }
+                        >
+                            {statementSummary
+                                ? formatCurrency(
+                                      statementSummary.difference ?? 0,
+                                      card.bankCurrency,
+                                  )
+                                : "—"}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p className="text-sm text-muted-foreground">
+                            Próximo vencimiento
+                        </p>
+                        <p className="font-medium">
+                            {nextCycle
+                                ? formatDate(nextCycle.dueDate, "dd/MM/yyyy")
+                                : "—"}
+                        </p>
+                    </div>
+                </CardContent>
+            </Card>
+
             <section className="space-y-4">
                 <div>
                     <h2 className="text-xl font-semibold">
@@ -173,7 +369,13 @@ export default function CardShow() {
                     </Button>
                 </div>
 
-                <BillingCyclesTable cycles={cycles} currency={card.bankCurrency} onEdit={handleEditCyle} onRefresh={() => id && fetchCycles(id)} />
+                <BillingCyclesTable
+                    cycles={cycles}
+                    currency={card.bankCurrency}
+                    onEdit={handleEditCyle}
+                    onRegisterStatement={handleRegisterStatement}
+                    onRefresh={() => id && fetchCycles(id)}
+                />
             </section>
 
             <Dialog
@@ -198,6 +400,29 @@ export default function CardShow() {
                         onSuccess={handleCycleSuccess}
                         onCancel={handleCycleCancel}
                     />
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={statementDialogOpen}
+                onOpenChange={setStatementDialogOpen}
+            >
+                <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                        <DialogTitle>Registrar estado de cuenta</DialogTitle>
+                        <DialogDescription>
+                            Ingresa los importes del estado del banco para
+                            compararlos con lo registrado en la app.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {statementCycle ? (
+                        <BillingCycleStatementForm
+                            cycle={statementCycle}
+                            onSuccess={handleStatementSuccess}
+                            onCancel={handleStatementCancel}
+                        />
+                    ) : null}
                 </DialogContent>
             </Dialog>
 

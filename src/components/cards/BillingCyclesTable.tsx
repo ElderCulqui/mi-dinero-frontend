@@ -1,4 +1,4 @@
-import { CalendarDays, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, FileText, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
 import type { BillingCycle } from "@/types/billingCycle";
 import type { Currency } from "@/types/currency";
@@ -23,6 +23,7 @@ interface BillingCyclesTableProps {
   cycles: BillingCycle[];
   currency: Currency;
   onEdit: (cycle: BillingCycle) => void;
+  onRegisterStatement: (cycle: BillingCycle) => void;
   onRefresh: () => void;
 }
 
@@ -51,6 +52,7 @@ export default function BillingCyclesTable({
   cycles,
   currency,
   onEdit,
+  onRegisterStatement,
   onRefresh
 }: BillingCyclesTableProps) {
   const currencyConfig = currencyOptions[currency];
@@ -87,6 +89,10 @@ export default function BillingCyclesTable({
         {/* <span className="sr-only">Acciones para {card.name}</span> */}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => onRegisterStatement(cycle)}>
+          <FileText className="mr-2 h-4 w-4" />
+          Registrar estado
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onEdit(cycle)}>
           <Pencil className="mr-2 h-4 w-4" />
           Editar
@@ -129,7 +135,9 @@ export default function BillingCyclesTable({
               <TableRow>
                 <TableHead>Periodo</TableHead>
                 <TableHead>Fecha de vencimiento</TableHead>
-                <TableHead className="text-right">Monto bancario</TableHead>
+                <TableHead className="text-right">Facturado</TableHead>
+                <TableHead className="text-right">Saldo total</TableHead>
+                <TableHead className="text-right">Línea usada</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
@@ -160,6 +168,34 @@ export default function BillingCyclesTable({
                         ? "—"
                         : formatCurrency(
                             cycle.bankAmount,
+                            currencyConfig.code,
+                          )}
+                      {cycle.bankAmountUsd !== null ? (
+                        <div className="text-xs font-normal text-muted-foreground">
+                          {formatCurrency(cycle.bankAmountUsd, "USD")}
+                        </div>
+                      ) : null}
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      {cycle.totalBalance === null
+                        ? "—"
+                        : formatCurrency(
+                            cycle.totalBalance,
+                            currencyConfig.code,
+                          )}
+                      {cycle.totalBalanceUsd !== null ? (
+                        <div className="text-xs text-muted-foreground">
+                          {formatCurrency(cycle.totalBalanceUsd, "USD")}
+                        </div>
+                      ) : null}
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      {cycle.lineUsed === null
+                        ? "—"
+                        : formatCurrency(
+                            cycle.lineUsed,
                             currencyConfig.code,
                           )}
                     </TableCell>
@@ -211,12 +247,41 @@ export default function BillingCyclesTable({
                   </div>
 
                   <div>
-                    <p className="text-muted-foreground">Monto</p>
+                    <p className="text-muted-foreground">Facturado</p>
                     <p className="font-medium">
                       {cycle.bankAmount === null
                         ? "—"
                         : formatCurrency(
                             cycle.bankAmount,
+                            currencyConfig.code,
+                          )}
+                    </p>
+                    {cycle.bankAmountUsd !== null ? (
+                      <p className="text-xs text-muted-foreground">
+                        {formatCurrency(cycle.bankAmountUsd, "USD")}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div>
+                    <p className="text-muted-foreground">Saldo total</p>
+                    <p className="font-medium">
+                      {cycle.totalBalance === null
+                        ? "—"
+                        : formatCurrency(
+                            cycle.totalBalance,
+                            currencyConfig.code,
+                          )}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-muted-foreground">Línea usada</p>
+                    <p className="font-medium">
+                      {cycle.lineUsed === null
+                        ? "—"
+                        : formatCurrency(
+                            cycle.lineUsed,
                             currencyConfig.code,
                           )}
                     </p>

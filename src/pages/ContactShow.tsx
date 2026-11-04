@@ -1,15 +1,31 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Loader2, UserRound } from "lucide-react";
+import { ArrowLeft, Loader2, Plus, UserRound } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
 
 import AppLayout from "@/components/layouts/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ContactSharesTable from "@/components/contacts/ContactSharesTable";
+import ContactDebtsTable from "@/components/contacts/ContactDebtsTable";
+import ContactDebtForm from "@/components/contacts/ContactDebtForm";
+import PayContactDebtDialog from "@/components/contacts/PayContactDebtDialog";
 import CollectShareDialog from "@/components/transactions/CollectShareDialog";
 import { contactService } from "@/services/contactService";
+import { contactDebtService } from "@/services/contactDebtService";
 import type { Contact } from "@/types/contact";
+import type {
+  ContactDebt,
+  ContactDebtSummary,
+} from "@/types/contactDebt";
 import type { Currency } from "@/types/currency";
 import { currencyOptions } from "@/types/currency";
 import { emptyPagination, type Pagination } from "@/types/pagination";
@@ -21,6 +37,10 @@ import type {
 import { formatCurrency, formatDate, getApiErrorMessage } from "@/lib/utils";
 
 const emptySummary: ContactSharesSummary = { pending: [], collected: [] };
+const emptyDebtSummary: ContactDebtSummary = {
+  por_pagar: [],
+  por_cobrar: [],
+};
 
 export default function ContactShow() {
   const navigate = useNavigate();
@@ -47,6 +67,12 @@ export default function ContactShow() {
     currency: Currency;
   } | null>(null);
 
+  const [debts, setDebts] = useState<ContactDebt[]>([]);
+  const [debtSummary, setDebtSummary] =
+    useState<ContactDebtSummary>(emptyDebtSummary);
+  const [debtDialogOpen, setDebtDialogOpen] = useState(false);
+  const [payDebtTarget, setPayDebtTarget] = useState<ContactDebt | null>(null);
+
   useEffect(() => {
     if (!hasValidId) {
       setLoadingContact(false);
@@ -60,15 +86,20 @@ export default function ContactShow() {
       setContactError(null);
 
       try {
-        const [contactData, summaryData] = await Promise.all([
-          contactService.getById(contactId),
-          contactService.getShareSummary(contactId),
-        ]);
+        const [contactData, summaryData, debtData, debtSummaryData] =
+          await Promise.all([
+            contactService.getById(contactId),
+            contactService.getShareSummary(contactId),
+            contactService.getDebts(contactId),
+            contactService.getDebtSummary(contactId),
+          ]);
 
         if (cancelled) return;
 
         setContact(contactData);
         setSummary(summaryData);
+        setDebts(debtData);
+        setDebtSummary(debtSummaryData);
       } catch (error: unknown) {
         if (cancelled) return;
 
@@ -146,6 +177,28 @@ export default function ContactShow() {
     }
 
     setReloadKey((currentKey) => currentKey + 1);
+  };
+
+  const handleDebtSuccess = () => {
+    setDebtDialogOpen(false);
+    setReloadKey((currentKey) => currentKey + 1);
+  };
+
+  const handlePayDebtSuccess = () => {
+    setPayDebtTarget(null);
+    setReloadKey((currentKey) => currentKey + 1);
+  };
+
+  const handleDeleteDebt = async (debt: ContactDebt) => {
+    try {
+      await contactDebtService.remove(debt.id);
+      toast.success("Deuda eliminada");
+      setReloadKey((currentKey) => currentKey + 1);
+    } catch (error: unknown) {
+      toast.error(
+        getApiErrorMessage(error, "Error al eliminar la deuda"),
+      );
+    }
   };
 
   if (loadingContact) {
@@ -290,6 +343,108 @@ export default function ContactShow() {
           }}
         />
       </section>
+
+      <section className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-xl font-semibold">Deudas</h2>
+            <p className="text-sm text-muted-foreground">
+              Lo que debes y lo que te deben, aparte de los repartos.
+            </p>
+          </div>
+          <Button onClick={() => setDebtDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Nueva deuda
+          </Button>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Debo</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1">
+              {debtSummary.por_pagar.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Sin deudas pendientes.
+                </p>
+              ) : (
+                debtSummary.por_pagar.map((item) => (
+                  <div
+                    key={item.currency}
+                    className="flex items-center justify-between gap-3 text-sm"
+                  >
+                    <span className="text-muted-foreground">
+                      {item.count} registro{item.count === 1 ? "" : "s"}
+                    </span>
+                    <span className="font-medium">
+                      {formatCurrency(item.amount, item.currency)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Me debe</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1">
+              {debtSummary.por_cobrar.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Sin deudas por cobrar.
+                </p>
+              ) : (
+                debtSummary.por_cobrar.map((item) => (
+                  <div
+                    key={item.currency}
+                    className="flex items-center justify-between gap-3 text-sm"
+                  >
+                    <span className="text-muted-foreground">
+                      {item.count} registro{item.count === 1 ? "" : "s"}
+                    </span>
+                    <span className="font-medium">
+                      {formatCurrency(item.amount, item.currency)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <ContactDebtsTable
+          debts={debts}
+          onPay={setPayDebtTarget}
+          onDelete={handleDeleteDebt}
+        />
+      </section>
+
+      <Dialog open={debtDialogOpen} onOpenChange={setDebtDialogOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Nueva deuda</DialogTitle>
+            <DialogDescription>
+              Registra lo que debes o lo que te deben.
+            </DialogDescription>
+          </DialogHeader>
+          <ContactDebtForm
+            contactId={contactId}
+            onSuccess={handleDebtSuccess}
+            onCancel={() => setDebtDialogOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
+
+      <PayContactDebtDialog
+        debt={payDebtTarget}
+        open={!!payDebtTarget}
+        onOpenChange={(open) => {
+          if (!open) setPayDebtTarget(null);
+        }}
+        onSuccess={handlePayDebtSuccess}
+      />
 
       <CollectShareDialog
         share={collectTarget?.share ?? null}

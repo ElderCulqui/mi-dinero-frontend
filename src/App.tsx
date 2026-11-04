@@ -13,6 +13,7 @@ import ContactShow from "./pages/ContactShow";
 import Transfers from "./pages/Transfers";
 import Loans from "./pages/Loans";
 import InstallmentPlans from "./pages/InstallmentPlans";
+import RecurringExpenses from "./pages/RecurringExpenses";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -110,6 +111,14 @@ function App() {
           element={
             <ProtectedRoute>
               <InstallmentPlans />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/recurring"
+          element={
+            <ProtectedRoute>
+              <RecurringExpenses />
             </ProtectedRoute>
           }
         />

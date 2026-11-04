@@ -63,9 +63,12 @@ export const installmentPlanSchema = z.object({
 export type InstallmentPlanFormData = z.input<typeof installmentPlanSchema>;
 
 export const payInstallmentSchema = z.object({
+    accountId: z
+        .number({ error: "Selecciona una cuenta de pago" })
+        .int()
+        .positive("Selecciona una cuenta de pago"),
     amount: z.number({ error: "Ingresa el monto" }).min(0.01, "Debe ser mayor a 0"),
     date: z.string().optional(),
-    categoryId: z.number().int().positive().nullable().optional(),
     description: z.string().max(500).optional(),
 });
 

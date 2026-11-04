@@ -1,5 +1,5 @@
 import api from "@/services/api";
-import { fromMinor, fromMinorOrNull } from "@/lib/money";
+import { fromMinor, fromMinorOrNull, toMinor } from "@/lib/money";
 import type { PaginatedResponse } from "@/types/pagination";
 import type { Currency } from "@/types/currency";
 import type {
@@ -7,6 +7,11 @@ import type {
   ContactSharesSummary,
   ShareStatus,
 } from "@/types/transactionShare";
+import type {
+  ContactDebt,
+  ContactDebtFormData,
+  ContactDebtSummary,
+} from "@/types/contactDebt";
 import { type Contact, type ContactFormData } from "@/types/contact";
 
 const path = "/contacts"
@@ -47,6 +52,31 @@ interface ContactShareSummaryApi {
     count: number;
 }
 
+interface ContactDebtApi {
+    id: number;
+    userId: number;
+    contactId: number;
+    direction: ContactDebt["direction"];
+    description: string;
+    amount: string;
+    currency: Currency;
+    date: string;
+    dueDate: string | null;
+    status: ContactDebt["status"];
+    paidDate: string | null;
+    transactionId: number | null;
+    createdAt: string;
+    updatedAt: string;
+    deletedAt: string | null;
+    contact?: { id: number; name: string };
+}
+
+interface ContactDebtSummaryApi {
+    currency: Currency;
+    amountMinor: number | string;
+    count: number;
+}
+
 interface GetContactSharesParams {
     status?: ShareStatus;
     page?: number;
@@ -78,6 +108,28 @@ const normalizeSummary = (
     })),
 });
 
+const normalizeDebt = (debt: ContactDebtApi): ContactDebt => ({
+    ...debt,
+    amount: fromMinor(debt.amount) ?? 0,
+});
+
+const normalizeDebtSummary = (summary: {
+    por_pagar: ContactDebtSummaryApi[];
+    por_cobrar: ContactDebtSummaryApi[];
+}): ContactDebtSummary => {
+    const map = (items: ContactDebtSummaryApi[]) =>
+        items.map((item) => ({
+            currency: item.currency,
+            amount: fromMinor(item.amountMinor) ?? 0,
+            count: item.count,
+        }));
+
+    return {
+        por_pagar: map(summary.por_pagar),
+        por_cobrar: map(summary.por_cobrar),
+    };
+};
+
 export const contactService = {
     getAll: async (): Promise<Contact[]> => {
         const { data } = await api.get(path);
@@ -100,6 +152,24 @@ export const contactService = {
             { params },
         );
         return { ...data, data: data.data.map(normalizeShare) };
+    },
+    getDebts: async (id: number): Promise<ContactDebt[]> => {
+        const { data } = await api.get(`${path}/${id}/debts`);
+        return (data as ContactDebtApi[]).map(normalizeDebt);
+    },
+    getDebtSummary: async (id: number): Promise<ContactDebtSummary> => {
+        const { data } = await api.get(`${path}/${id}/debts/summary`);
+        return normalizeDebtSummary(data);
+    },
+    createDebt: async (
+        id: number,
+        debtData: ContactDebtFormData,
+    ): Promise<ContactDebt> => {
+        const { data } = await api.post(`${path}/${id}/debts`, {
+            ...debtData,
+            amount: toMinor(debtData.amount),
+        });
+        return normalizeDebt(data);
     },
     create: async (contactData: ContactFormData): Promise<Contact> => {
         const { data } = await api.post(path, contactData);

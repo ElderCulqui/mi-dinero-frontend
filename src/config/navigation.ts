@@ -1,4 +1,4 @@
-import { LayoutDashboard, Wallet, FolderOpen, CreditCard, ArrowLeftRight, Users, Repeat, Landmark, CalendarClock } from "lucide-react";
+import { LayoutDashboard, Wallet, FolderOpen, CreditCard, ArrowLeftRight, Users, Repeat, Landmark, CalendarClock, RefreshCw } from "lucide-react";
 // import { CreditCard, TrendingUp, Settings } from "lucide-react";
 
 export const menuItems = [
@@ -36,6 +36,11 @@ export const menuItems = [
     title: "Planes en cuotas",
     href: "/installment-plans",
     icon: CalendarClock,
+  },
+  {
+    title: "Recurrentes",
+    href: "/recurring",
+    icon: RefreshCw,
   },
   {
     title: "Contactos",

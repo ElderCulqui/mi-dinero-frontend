@@ -20,14 +20,14 @@ import {
 } from "@/components/ui/select";
 import { applyApiErrors, numberOrUndefined, toDateTimeLocal } from "@/lib/form";
 import { formatCurrency } from "@/lib/utils";
-import { categoryService } from "@/services/categoryService";
+import { accountService } from "@/services/accountService";
 import { installmentPlanService } from "@/services/installmentPlanService";
 import {
   payInstallmentSchema,
   type PayInstallmentFormData,
   type InstallmentPlan,
 } from "@/types/installmentPlan";
-import type { Category } from "@/types/category";
+import type { Account } from "@/types/account";
 
 interface Props {
   plan: InstallmentPlan | null;
@@ -42,7 +42,7 @@ export default function PayInstallmentDialog({
   onOpenChange,
   onSuccess,
 }: Props) {
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [loadingCatalogs, setLoadingCatalogs] = useState(true);
   const [installmentId, setInstallmentId] = useState<number | null>(null);
 
@@ -59,9 +59,9 @@ export default function PayInstallmentDialog({
   const form = useForm<PayInstallmentFormData>({
     resolver: zodResolver(payInstallmentSchema),
     defaultValues: {
+      accountId: undefined,
       amount: undefined,
       date: toDateTimeLocal(new Date()),
-      categoryId: null,
       description: "",
     },
   });
@@ -71,11 +71,11 @@ export default function PayInstallmentDialog({
     const first = unpaidInstallments[0];
     setInstallmentId(first ? first.id : null);
     form.reset({
+      accountId: undefined,
       amount: first
         ? Number((Number(first.amount) - Number(first.paidAmount)).toFixed(2))
         : undefined,
       date: toDateTimeLocal(new Date()),
-      categoryId: null,
       description: "",
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -95,12 +95,18 @@ export default function PayInstallmentDialog({
     const load = async () => {
       setLoadingCatalogs(true);
       try {
-        const categoryList = await categoryService.getAll();
+        const accountList = await accountService.getAll();
         if (!cancelled) {
-          setCategories(categoryList.filter((c) => c.type === "egreso"));
+          setAccounts(
+            accountList.filter(
+              (account) =>
+                account.type !== "tarjeta_credito" &&
+                account.currency === plan?.currency,
+            ),
+          );
         }
       } catch {
-        if (!cancelled) toast.error("No se pudieron cargar las categorías");
+        if (!cancelled) toast.error("No se pudieron cargar las cuentas");
       } finally {
         if (!cancelled) setLoadingCatalogs(false);
       }
@@ -109,7 +115,7 @@ export default function PayInstallmentDialog({
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, plan]);
 
   const installmentOptions = useMemo(
     () =>
@@ -126,9 +132,13 @@ export default function PayInstallmentDialog({
     [unpaidInstallments, plan],
   );
 
-  const categoryOptions = useMemo(
-    () => categories.map((c) => ({ value: Number(c.id), label: c.name })),
-    [categories],
+  const accountOptions = useMemo(
+    () =>
+      accounts.map((account) => ({
+        value: Number(account.id),
+        label: `${account.name} (${account.currency})`,
+      })),
+    [accounts],
   );
 
   const onSubmit = async (data: PayInstallmentFormData) => {
@@ -184,6 +194,15 @@ export default function PayInstallmentDialog({
               </Select>
             </div>
 
+            <FormSelect
+              form={form}
+              name="accountId"
+              label="Cuenta de pago"
+              placeholder="Selecciona una cuenta"
+              options={accountOptions}
+              disabled={loadingCatalogs}
+            />
+
             <FormInput
               form={form}
               name="amount"
@@ -199,16 +218,6 @@ export default function PayInstallmentDialog({
               name="date"
               label="Fecha"
               type="datetime-local"
-            />
-
-            <FormSelect
-              form={form}
-              name="categoryId"
-              label="Categoría"
-              placeholder="Sin categoría"
-              options={categoryOptions}
-              nullable
-              disabled={loadingCatalogs}
             />
 
             <FormInput
