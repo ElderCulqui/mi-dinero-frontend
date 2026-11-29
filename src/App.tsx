@@ -14,6 +14,7 @@ import Transfers from "./pages/Transfers";
 import Loans from "./pages/Loans";
 import InstallmentPlans from "./pages/InstallmentPlans";
 import RecurringExpenses from "./pages/RecurringExpenses";
+import Settings from "./pages/Settings";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -119,6 +120,14 @@ function App() {
           element={
             <ProtectedRoute>
               <RecurringExpenses />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute>
+              <Settings />
             </ProtectedRoute>
           }
         />

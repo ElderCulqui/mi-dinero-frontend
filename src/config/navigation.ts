@@ -1,5 +1,4 @@
-import { LayoutDashboard, Wallet, FolderOpen, CreditCard, ArrowLeftRight, Users, Repeat, Landmark, CalendarClock, RefreshCw } from "lucide-react";
-// import { CreditCard, TrendingUp, Settings } from "lucide-react";
+import { LayoutDashboard, Wallet, FolderOpen, CreditCard, ArrowLeftRight, Users, Repeat, Landmark, CalendarClock, RefreshCw, Settings } from "lucide-react";
 
 export const menuItems = [
   {
@@ -52,9 +51,9 @@ export const menuItems = [
     href: "/transfers",
     icon: Repeat,
   },
-  // {
-  //   title: "Configuración",
-  //   href: "/settings",
-  //   icon: Settings,
-  // },
+  {
+    title: "Configuración",
+    href: "/settings",
+    icon: Settings,
+  },
 ];
