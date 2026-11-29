@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
+import { Eye, EyeOff } from "lucide-react";
 
 import { useAuthStore } from "../stores/authStore";
 import api from "../services/api";
@@ -21,6 +23,7 @@ import { Button } from "../components/ui/button";
 export default function Login() {
   const navigate = useNavigate();
   const setAuth = useAuthStore((state) => state.setAuth);
+  const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -53,25 +56,59 @@ export default function Login() {
           <CardTitle className="text-center">Iniciar Sesión</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="space-y-4"
+            autoComplete="on"
+          >
             <FieldGroup>
               <Field>
-                <FieldLabel>Email</FieldLabel>
+                <FieldLabel htmlFor="email">Correo electrónico</FieldLabel>
                 <Input
+                  id="email"
                   type="email"
-                  placeholder="Email"
+                  placeholder="tu@correo.com"
+                  autoComplete="username"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="next"
                   required
                   {...form.register("email")}
                 />
               </Field>
               <Field>
-                <FieldLabel>Password</FieldLabel>
-                <Input
-                  type="password"
-                  placeholder="Password"
-                  required
-                  {...form.register("password")}
-                />
+                <FieldLabel htmlFor="password">Contraseña</FieldLabel>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Tu contraseña"
+                    autoComplete="current-password"
+                    enterKeyHint="go"
+                    required
+                    className="pr-9"
+                    {...form.register("password")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={
+                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                    title={
+                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                    className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
               </Field>
               <Field orientation="horizontal">
                 <Button
