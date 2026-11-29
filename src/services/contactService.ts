@@ -58,7 +58,7 @@ interface ContactDebtApi {
     contactId: number;
     direction: ContactDebt["direction"];
     description: string;
-    amount: string;
+    amountMinor: string;
     currency: Currency;
     date: string;
     dueDate: string | null;
@@ -110,7 +110,7 @@ const normalizeSummary = (
 
 const normalizeDebt = (debt: ContactDebtApi): ContactDebt => ({
     ...debt,
-    amount: fromMinor(debt.amount) ?? 0,
+    amount: fromMinor(debt.amountMinor) ?? 0,
 });
 
 const normalizeDebtSummary = (summary: {
@@ -165,9 +165,10 @@ export const contactService = {
         id: number,
         debtData: ContactDebtFormData,
     ): Promise<ContactDebt> => {
+        const { amount, ...rest } = debtData;
         const { data } = await api.post(`${path}/${id}/debts`, {
-            ...debtData,
-            amount: toMinor(debtData.amount),
+            ...rest,
+            amountMinor: toMinor(amount),
         });
         return normalizeDebt(data);
     },
