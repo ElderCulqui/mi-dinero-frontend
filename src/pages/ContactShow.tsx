@@ -16,16 +16,24 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ContactSharesTable from "@/components/contacts/ContactSharesTable";
 import ContactDebtsTable from "@/components/contacts/ContactDebtsTable";
+import ContactPlansTable from "@/components/contacts/ContactPlansTable";
 import ContactDebtForm from "@/components/contacts/ContactDebtForm";
 import PayContactDebtDialog from "@/components/contacts/PayContactDebtDialog";
+import CollectInstallmentDialog from "@/components/contacts/CollectInstallmentDialog";
 import CollectShareDialog from "@/components/transactions/CollectShareDialog";
 import { contactService } from "@/services/contactService";
 import { contactDebtService } from "@/services/contactDebtService";
+import { installmentPlanService } from "@/services/installmentPlanService";
 import type { Contact } from "@/types/contact";
 import type {
   ContactDebt,
   ContactDebtSummary,
 } from "@/types/contactDebt";
+import type {
+  ContactPlan,
+  ContactPlanCurrencyTotal,
+  ContactPlanInstallment,
+} from "@/types/installmentPlan";
 import type { Currency } from "@/types/currency";
 import { currencyOptions } from "@/types/currency";
 import { emptyPagination, type Pagination } from "@/types/pagination";
@@ -73,6 +81,13 @@ export default function ContactShow() {
   const [debtDialogOpen, setDebtDialogOpen] = useState(false);
   const [payDebtTarget, setPayDebtTarget] = useState<ContactDebt | null>(null);
 
+  const [plans, setPlans] = useState<ContactPlan[]>([]);
+  const [planSummary, setPlanSummary] = useState<ContactPlanCurrencyTotal[]>([]);
+  const [collectPlanTarget, setCollectPlanTarget] = useState<{
+    plan: ContactPlan;
+    installment: ContactPlanInstallment;
+  } | null>(null);
+
   useEffect(() => {
     if (!hasValidId) {
       setLoadingContact(false);
@@ -86,13 +101,19 @@ export default function ContactShow() {
       setContactError(null);
 
       try {
-        const [contactData, summaryData, debtData, debtSummaryData] =
-          await Promise.all([
-            contactService.getById(contactId),
-            contactService.getShareSummary(contactId),
-            contactService.getDebts(contactId),
-            contactService.getDebtSummary(contactId),
-          ]);
+        const [
+          contactData,
+          summaryData,
+          debtData,
+          debtSummaryData,
+          plansData,
+        ] = await Promise.all([
+          contactService.getById(contactId),
+          contactService.getShareSummary(contactId),
+          contactService.getDebts(contactId),
+          contactService.getDebtSummary(contactId),
+          installmentPlanService.getByContact(contactId),
+        ]);
 
         if (cancelled) return;
 
@@ -100,6 +121,8 @@ export default function ContactShow() {
         setSummary(summaryData);
         setDebts(debtData);
         setDebtSummary(debtSummaryData);
+        setPlans(plansData.plans);
+        setPlanSummary(plansData.summary);
       } catch (error: unknown) {
         if (cancelled) return;
 
@@ -186,6 +209,11 @@ export default function ContactShow() {
 
   const handlePayDebtSuccess = () => {
     setPayDebtTarget(null);
+    setReloadKey((currentKey) => currentKey + 1);
+  };
+
+  const handleCollectInstallmentSuccess = () => {
+    setCollectPlanTarget(null);
     setReloadKey((currentKey) => currentKey + 1);
   };
 
@@ -421,6 +449,42 @@ export default function ContactShow() {
         />
       </section>
 
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-xl font-semibold">Planes en cuotas</h2>
+          <p className="text-sm text-muted-foreground">
+            Cuotas de planes que esta persona te reembolsa. Pagar la tarjeta no
+            baja este pendiente.
+          </p>
+        </div>
+
+        {planSummary.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {planSummary.map((item) => (
+              <Card key={item.currency}>
+                <CardHeader>
+                  <CardTitle>
+                    {formatCurrency(item.amount, item.currency)}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    {item.count} plan{item.count === 1 ? "" : "es"} con pendiente
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : null}
+
+        <ContactPlansTable
+          plans={plans}
+          onCollect={(plan, installment) =>
+            setCollectPlanTarget({ plan, installment })
+          }
+        />
+      </section>
+
       <Dialog open={debtDialogOpen} onOpenChange={setDebtDialogOpen}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -454,6 +518,16 @@ export default function ContactShow() {
           if (!open) setCollectTarget(null);
         }}
         onSuccess={handleCollectSuccess}
+      />
+
+      <CollectInstallmentDialog
+        plan={collectPlanTarget?.plan ?? null}
+        installment={collectPlanTarget?.installment ?? null}
+        open={!!collectPlanTarget}
+        onOpenChange={(open) => {
+          if (!open) setCollectPlanTarget(null);
+        }}
+        onSuccess={handleCollectInstallmentSuccess}
       />
     </AppLayout>
   );

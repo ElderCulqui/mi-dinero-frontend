@@ -7,9 +7,11 @@ import { FormActions, FormInput, FormSelect } from "../form";
 import { applyApiErrors, numberOrUndefined } from "@/lib/form";
 import { cardService } from "@/services/cardService";
 import { categoryService } from "@/services/categoryService";
+import { contactService } from "@/services/contactService";
 import { installmentPlanService } from "@/services/installmentPlanService";
 import type { Card } from "@/types/card";
 import type { Category } from "@/types/category";
+import type { Contact } from "@/types/contact";
 import {
   installmentPlanSchema,
   type InstallmentPlan,
@@ -31,6 +33,7 @@ export default function InstallmentPlanForm({
   const isEditing = !!plan;
   const [cards, setCards] = useState<Card[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [contacts, setContacts] = useState<Contact[]>([]);
   const [loadingCatalogs, setLoadingCatalogs] = useState(true);
 
   const form = useForm<InstallmentPlanFormData>({
@@ -43,6 +46,7 @@ export default function InstallmentPlanForm({
       startDate: plan ? plan.startDate.slice(0, 10) : "",
       firstDueDate: plan ? plan.firstDueDate.slice(0, 10) : "",
       categoryId: plan?.categoryId ?? null,
+      contactId: plan?.contactId ?? null,
     },
   });
 
@@ -51,16 +55,18 @@ export default function InstallmentPlanForm({
     const load = async () => {
       setLoadingCatalogs(true);
       try {
-        const [cardList, categoryList] = await Promise.all([
+        const [cardList, categoryList, contactList] = await Promise.all([
           cardService.getAll(),
           categoryService.getAll(),
+          contactService.getAll(),
         ]);
         if (!cancelled) {
           setCards(cardList.filter((c) => c.isActive));
           setCategories(categoryList.filter((c) => c.type === "egreso"));
+          setContacts(contactList);
         }
       } catch {
-        if (!cancelled) toast.error("No se pudieron cargar tarjetas y categorías");
+        if (!cancelled) toast.error("No se pudieron cargar tarjetas, categorías y contactos");
       } finally {
         if (!cancelled) setLoadingCatalogs(false);
       }
@@ -85,12 +91,18 @@ export default function InstallmentPlanForm({
     [categories],
   );
 
+  const contactOptions = useMemo(
+    () => contacts.map((c) => ({ value: Number(c.id), label: c.name })),
+    [contacts],
+  );
+
   const onSubmit = async (data: InstallmentPlanFormData) => {
     try {
       if (isEditing && plan) {
         const payload: InstallmentPlanUpdateData = {
           description: data.description,
           categoryId: data.categoryId ?? null,
+          contactId: data.contactId ?? null,
         };
         await installmentPlanService.update(plan.id, payload);
         toast.success("Plan actualizado correctamente");
@@ -176,6 +188,20 @@ export default function InstallmentPlanForm({
         nullable
         disabled={loadingCatalogs}
       />
+
+      <FormSelect
+        form={form}
+        name="contactId"
+        label="Contacto (opcional)"
+        placeholder="Sin contacto"
+        options={contactOptions}
+        nullable
+        disabled={loadingCatalogs}
+      />
+      <p className="text-xs text-muted-foreground">
+        Asigna el plan a la persona que te reembolsa las cuotas. Aparecerá en su
+        detalle con el pendiente por cobrar.
+      </p>
 
       <FormActions
         onCancel={onCancel}

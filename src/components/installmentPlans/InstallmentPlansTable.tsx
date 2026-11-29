@@ -131,6 +131,11 @@ export default function InstallmentPlansTable({
                           {plan.creditCard.name}
                         </div>
                       ) : null}
+                      {plan.contact ? (
+                        <div className="text-sm text-muted-foreground">
+                          Contacto: {plan.contact.name}
+                        </div>
+                      ) : null}
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary">{plan.currency}</Badge>
