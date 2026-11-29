@@ -34,6 +34,7 @@ import type {
   ContactPlanCurrencyTotal,
   ContactPlanInstallment,
 } from "@/types/installmentPlan";
+import type { ContactDue } from "@/types/contactDue";
 import type { Currency } from "@/types/currency";
 import { currencyOptions } from "@/types/currency";
 import { emptyPagination, type Pagination } from "@/types/pagination";
@@ -83,6 +84,7 @@ export default function ContactShow() {
 
   const [plans, setPlans] = useState<ContactPlan[]>([]);
   const [planSummary, setPlanSummary] = useState<ContactPlanCurrencyTotal[]>([]);
+  const [due, setDue] = useState<ContactDue | null>(null);
   const [collectPlanTarget, setCollectPlanTarget] = useState<{
     plan: ContactPlan;
     installment: ContactPlanInstallment;
@@ -107,12 +109,14 @@ export default function ContactShow() {
           debtData,
           debtSummaryData,
           plansData,
+          dueData,
         ] = await Promise.all([
           contactService.getById(contactId),
           contactService.getShareSummary(contactId),
           contactService.getDebts(contactId),
           contactService.getDebtSummary(contactId),
           installmentPlanService.getByContact(contactId),
+          contactService.getDue(contactId),
         ]);
 
         if (cancelled) return;
@@ -123,6 +127,7 @@ export default function ContactShow() {
         setDebtSummary(debtSummaryData);
         setPlans(plansData.plans);
         setPlanSummary(plansData.summary);
+        setDue(dueData.contact);
       } catch (error: unknown) {
         if (cancelled) return;
 
@@ -418,26 +423,50 @@ export default function ContactShow() {
             <CardHeader>
               <CardTitle>Me debe</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1">
-              {debtSummary.por_cobrar.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Sin deudas por cobrar.
-                </p>
-              ) : (
-                debtSummary.por_cobrar.map((item) => (
+            <CardContent className="space-y-2">
+              {due && due.totals.length > 0 ? (
+                due.totals.map((item) => (
                   <div
                     key={item.currency}
                     className="flex items-center justify-between gap-3 text-sm"
                   >
-                    <span className="text-muted-foreground">
-                      {item.count} registro{item.count === 1 ? "" : "s"}
-                    </span>
+                    <span className="text-muted-foreground">Este mes</span>
                     <span className="font-medium">
                       {formatCurrency(item.amount, item.currency)}
                     </span>
                   </div>
                 ))
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Sin deudas por cobrar.
+                </p>
               )}
+
+              {due ? (
+                <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
+                  {(
+                    [
+                      ["plans", "Cuotas del mes"],
+                      ["shares", "Repartos"],
+                      ["debts", "Deudas"],
+                    ] as const
+                  ).map(([key, label]) => {
+                    const items = due.breakdown[key];
+                    if (items.length === 0) return null;
+                    return (
+                      <p key={key}>
+                        {label}:{" "}
+                        {items.map((item, index) => (
+                          <span key={item.currency}>
+                            {index > 0 ? " · " : ""}
+                            {formatCurrency(item.amount, item.currency)}
+                          </span>
+                        ))}
+                      </p>
+                    );
+                  })}
+                </div>
+              ) : null}
             </CardContent>
           </Card>
         </div>

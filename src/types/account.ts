@@ -18,6 +18,7 @@ export interface Account {
   creditLimit?: number;
   isActive?: boolean;
   isDefault?: boolean;
+  includeInLiquidity?: boolean;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string | null;

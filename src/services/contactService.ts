@@ -12,6 +12,10 @@ import type {
   ContactDebtFormData,
   ContactDebtSummary,
 } from "@/types/contactDebt";
+import type {
+  ContactDueCurrencyTotal,
+  ContactDueResponse,
+} from "@/types/contactDue";
 import { type Contact, type ContactFormData } from "@/types/contact";
 
 const path = "/contacts"
@@ -160,6 +164,34 @@ export const contactService = {
     getDebtSummary: async (id: number): Promise<ContactDebtSummary> => {
         const { data } = await api.get(`${path}/${id}/debts/summary`);
         return normalizeDebtSummary(data);
+    },
+    getDue: async (id: number, month?: string): Promise<ContactDueResponse> => {
+        const { data } = await api.get(`${path}/${id}/due`, {
+            params: month ? { month } : undefined,
+        });
+
+        const normalizeTotals = (
+            totals: Array<{ currency: Currency; amountMinor: string; count: number }>,
+        ): ContactDueCurrencyTotal[] =>
+            (totals ?? []).map((item) => ({
+                currency: item.currency,
+                amount: fromMinor(item.amountMinor) ?? 0,
+                count: item.count,
+            }));
+
+        return {
+            month: data.month,
+            contact: {
+                ...data.contact,
+                totals: normalizeTotals(data.contact.totals),
+                breakdown: {
+                    plans: normalizeTotals(data.contact.breakdown.plans),
+                    shares: normalizeTotals(data.contact.breakdown.shares),
+                    debts: normalizeTotals(data.contact.breakdown.debts),
+                },
+            },
+            totals: normalizeTotals(data.totals),
+        };
     },
     createDebt: async (
         id: number,

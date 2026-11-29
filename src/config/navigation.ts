@@ -1,4 +1,4 @@
-import { LayoutDashboard, Wallet, FolderOpen, CreditCard, ArrowLeftRight, Users, Repeat, Landmark, CalendarClock, RefreshCw, Settings } from "lucide-react";
+import { LayoutDashboard, Wallet, FolderOpen, CreditCard, ArrowLeftRight, Users, Repeat, Landmark, CalendarClock, RefreshCw, Settings, BarChart3 } from "lucide-react";
 
 export const menuItems = [
   {
@@ -55,5 +55,10 @@ export const menuItems = [
     title: "Configuración",
     href: "/settings",
     icon: Settings,
+  },
+  {
+    title: "Reportes",
+    href: "/reports/liquidity",
+    icon: BarChart3,
   },
 ];
