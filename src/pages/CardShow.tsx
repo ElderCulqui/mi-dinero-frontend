@@ -12,7 +12,7 @@ import type { Card as CardData } from '@/types/card';
 import type { Account } from '@/types/account';
 import { currencyOptions } from '@/types/currency';
 import { formatCurrency, formatDateOnly } from '@/lib/utils';
-import { ArrowLeft, CreditCard, Loader2, Plus } from 'lucide-react';
+import { ArrowLeft, CreditCard, Loader2, Plus, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import BillingCycleForm from '@/components/cards/BillingCycleForm';
+import PayCardDialog from '@/components/cards/PayCardDialog';
 
 export default function CardShow() {
     const navigate = useNavigate();
@@ -40,6 +41,27 @@ export default function CardShow() {
     const [statementCycle, setStatementCycle] = useState<BillingCycle | undefined>();
     const [statementSummary, setStatementSummary] =
         useState<BillingCycleSummary | null>(null);
+    const [payDialogOpen, setPayDialogOpen] = useState(false);
+
+    const handlePaymentSuccess = async () => {
+        setPayDialogOpen(false);
+
+        if (!id) return;
+
+        try {
+            const [cycleData, accountData] = await Promise.all([
+                billingCycleService.getByCardId(id),
+                accountService.getAll(),
+            ]);
+            setCycles(cycleData);
+            setAccounts(accountData);
+        } catch (error) {
+            console.error("Reload after card payment error: ", error);
+            toast.error(
+                "El pago se registró, pero no se pudo recargar el detalle",
+            );
+        }
+    };
 
     const fetchCycles = async (cardId: string) => {
         const data = await billingCycleService.getByCardId(cardId);
@@ -226,10 +248,16 @@ export default function CardShow() {
         <AppLayout
         title={card.name}
         actions={
+            <>
+            <Button onClick={() => setPayDialogOpen(true)}>
+                <Wallet className="mr-2 h-4 w-4" />
+                Pagar tarjeta
+            </Button>
             <Button variant="outline" onClick={() => navigate("/cards")}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Volver
             </Button>
+            </>
         }
         >
             <Card>
@@ -467,6 +495,15 @@ export default function CardShow() {
                     ) : null}
                 </DialogContent>
             </Dialog>
+
+            <PayCardDialog
+                card={card}
+                accounts={accounts}
+                cycles={cycles}
+                open={payDialogOpen}
+                onOpenChange={setPayDialogOpen}
+                onSuccess={handlePaymentSuccess}
+            />
 
         </AppLayout>
     );
