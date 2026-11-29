@@ -187,6 +187,26 @@ export default function CardShow() {
             account.creditCardId === Number(card.id) &&
             account.currency === card.bankCurrency,
     );
+    const usdAccount = accounts.find(
+        (account) =>
+            account.creditCardId === Number(card.id) &&
+            account.currency === "USD",
+    );
+    const hasUsdSide =
+        Boolean(usdAccount) ||
+        Boolean(
+            statementSummary &&
+                (statementSummary.computedUsd > 0 ||
+                    statementSummary.differenceUsd !== null),
+        );
+    const usdMoney = (value: number | null | undefined) =>
+        value === null || value === undefined
+            ? "—"
+            : formatCurrency(value, "USD");
+    const differenceClass = (value: number | null | undefined) =>
+        value !== null && value !== undefined && value !== 0
+            ? "font-medium text-destructive"
+            : "font-medium";
     const latestStatement = [...cycles]
         .filter((cycle) => cycle.statementRegisteredAt)
         .sort(
@@ -295,6 +315,12 @@ export default function CardShow() {
                         <p className="font-medium">
                             {money(latestStatement?.bankAmount)}
                         </p>
+                        {latestStatement?.bankAmountUsd !== null &&
+                        latestStatement?.bankAmountUsd !== undefined ? (
+                            <p className="text-sm font-medium">
+                                {usdMoney(latestStatement.bankAmountUsd)}
+                            </p>
+                        ) : null}
                     </div>
 
                     <div>
@@ -304,6 +330,12 @@ export default function CardShow() {
                         <p className="font-medium">
                             {money(latestStatement?.totalBalance)}
                         </p>
+                        {latestStatement?.totalBalanceUsd !== null &&
+                        latestStatement?.totalBalanceUsd !== undefined ? (
+                            <p className="text-sm font-medium">
+                                {usdMoney(latestStatement.totalBalanceUsd)}
+                            </p>
+                        ) : null}
                     </div>
 
                     <div>
@@ -313,33 +345,43 @@ export default function CardShow() {
                         <p className="font-medium">
                             {statementSummary
                                 ? formatCurrency(
-                                      statementSummary.computedTotalBankAmount,
-                                      card.bankCurrency,
+                                      statementSummary.computedPen,
+                                      "PEN",
                                   )
                                 : "—"}
                         </p>
+                        {hasUsdSide ? (
+                            <p className="text-sm font-medium">
+                                {statementSummary
+                                    ? usdMoney(statementSummary.computedUsd)
+                                    : "—"}
+                            </p>
+                        ) : null}
                     </div>
 
                     <div>
                         <p className="text-sm text-muted-foreground">
                             Diferencia vs estado
                         </p>
-                        <p
-                            className={
-                                statementSummary &&
-                                statementSummary.difference !== null &&
-                                statementSummary.difference !== 0
-                                    ? "font-medium text-destructive"
-                                    : "font-medium"
-                            }
-                        >
+                        <p className={differenceClass(statementSummary?.difference)}>
                             {statementSummary
                                 ? formatCurrency(
                                       statementSummary.difference ?? 0,
-                                      card.bankCurrency,
+                                      "PEN",
                                   )
                                 : "—"}
                         </p>
+                        {hasUsdSide ? (
+                            <p
+                                className={differenceClass(
+                                    statementSummary?.differenceUsd,
+                                )}
+                            >
+                                {statementSummary
+                                    ? usdMoney(statementSummary.differenceUsd)
+                                    : "—"}
+                            </p>
+                        ) : null}
                     </div>
 
                     <div>

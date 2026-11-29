@@ -139,6 +139,13 @@ export const billingCycleService = {
             computedTotalBankAmount:
                 fromMinor(data.computedTotalBankAmount) ?? 0,
             difference: fromMinorOrNull(data.differenceMinor),
+            totalPen: fromMinor(data.totalPenMinor) ?? 0,
+            totalUsd: fromMinor(data.totalUsdMinor) ?? 0,
+            installmentsDuePen: fromMinor(data.installmentsDuePenMinor) ?? 0,
+            installmentsDueUsd: fromMinor(data.installmentsDueUsdMinor) ?? 0,
+            computedPen: fromMinor(data.computedPenMinor) ?? 0,
+            computedUsd: fromMinor(data.computedUsdMinor) ?? 0,
+            differenceUsd: fromMinorOrNull(data.differenceUsdMinor),
             transactionCount: data.transactionCount,
         };
     },

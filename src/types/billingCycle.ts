@@ -71,5 +71,12 @@ export interface BillingCycleSummary {
     installmentsDue: number;
     computedTotalBankAmount: number;
     difference: number | null;
+    totalPen: number;
+    totalUsd: number;
+    installmentsDuePen: number;
+    installmentsDueUsd: number;
+    computedPen: number;
+    computedUsd: number;
+    differenceUsd: number | null;
     transactionCount: number;
 }
