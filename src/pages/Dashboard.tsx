@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Wallet, CreditCard, TrendingUp, TrendingDown } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import AppLayout from "../components/layouts/AppLayout";
@@ -10,31 +10,36 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "../components/ui/dialog";
 import ExchangeRateCard from "@/components/ExchangeRateCard";
 import RecentTransacionts from "@/components/dashboard/RecentTransacionts";
 import CategorySpendingCard from "@/components/reports/CategorySpendingCard";
+import TransactionForm from "@/components/transactions/TransactionForm";
 import { formatCurrency, getApiErrorMessage } from "@/lib/utils";
-import { accountService } from "@/services/accountService";
 import { reportService } from "@/services/reportService";
-import type { Account } from "@/types/account";
 import type { MonthlySummary } from "@/types/report";
 
 export default function Dashboard() {
   const [summary, setSummary] = useState<MonthlySummary | null>(null);
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
 
     const load = async () => {
       try {
-        const [summaryData, accountData] = await Promise.all([
-          reportService.getMonthlySummary(),
-          accountService.getAll(),
-        ]);
+        const data = await reportService.getMonthlySummary();
+
         if (!cancelled) {
-          setSummary(summaryData);
-          setAccounts(accountData);
+          setSummary(data);
         }
       } catch (error: unknown) {
         if (!cancelled) {
@@ -46,95 +51,33 @@ export default function Dashboard() {
     };
 
     void load();
+
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
-  const cardAccounts = accounts.filter(
-    (account) => account.type === "tarjeta_credito",
-  );
-  const penCardDebt = cardAccounts
-    .filter((account) => account.currency === "PEN")
-    .reduce((total, account) => total + (account.debt ?? 0), 0);
+  const handleSuccess = () => {
+    setDialogOpen(false);
+    setRefreshKey((key) => key + 1);
+    setReloadKey((key) => key + 1);
+  };
 
   return (
     <AppLayout
       title="Dashboard"
       actions={
-        <Button>
+        <Button onClick={() => setDialogOpen(true)}>
           <Plus className="mr-2 h-4 w-4" />
           Nueva Transacción
         </Button>
       }
     >
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Balance del mes
-            </CardTitle>
-            <Wallet className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {summary ? formatCurrency(summary.net, "PEN") : "—"}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Ingresos − gastos
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Ingresos
-            </CardTitle>
-            <TrendingUp className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {summary ? formatCurrency(summary.income, "PEN") : "—"}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">Este mes</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Gastos
-            </CardTitle>
-            <TrendingDown className="h-4 w-4 text-red-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {summary ? formatCurrency(summary.expense, "PEN") : "—"}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">Este mes</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Tarjetas
-            </CardTitle>
-            <CreditCard className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{cardAccounts.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Deuda S/ {penCardDebt.toFixed(2)}
-            </p>
-          </CardContent>
-        </Card>
-
         <ExchangeRateCard />
       </div>
 
-      <CategorySpendingCard />
+      <CategorySpendingCard refreshKey={refreshKey} />
 
       <Card>
         <CardHeader>
@@ -174,6 +117,21 @@ export default function Dashboard() {
           <RecentTransacionts />
         </CardContent>
       </Card>
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Nueva transacción</DialogTitle>
+            <DialogDescription>
+              Completa el formulario para crear una transacción
+            </DialogDescription>
+          </DialogHeader>
+          <TransactionForm
+            onSuccess={handleSuccess}
+            onCancel={() => setDialogOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }

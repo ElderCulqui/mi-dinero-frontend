@@ -36,9 +36,15 @@ import { reportService } from "@/services/reportService";
 import type { Currency } from "@/types/currency";
 import type { ExpensesByCategory } from "@/types/report";
 
-const defaultRange = () => presetRange("last-30");
+const defaultRange = () => presetRange("last-7");
 
-export default function CategorySpendingCard() {
+interface CategorySpendingCardProps {
+  refreshKey?: number;
+}
+
+export default function CategorySpendingCard({
+  refreshKey = 0,
+}: CategorySpendingCardProps) {
   const [currency, setCurrency] = useState<Currency>("PEN");
   const [range, setRange] = useState<DateRangeValue>(defaultRange);
   const [appliedRange, setAppliedRange] = useState<DateRangeValue>(range);
@@ -99,7 +105,7 @@ export default function CategorySpendingCard() {
     return () => {
       cancelled = true;
     };
-  }, [appliedRange, currency, invalidRange, incompleteRange, reloadKey]);
+  }, [appliedRange, currency, invalidRange, incompleteRange, reloadKey, refreshKey]);
 
   const categories = data?.categories ?? [];
   const total = data?.total ?? 0;
