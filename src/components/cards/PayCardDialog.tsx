@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Loader2, Wallet } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,8 +19,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatCurrency, formatDateOnly, getApiErrorMessage } from "@/lib/utils";
 import { toDateTimeLocal } from "@/lib/form";
+import {
+  isInStatementWindow,
+  resolveStatementTarget,
+} from "@/lib/statementTarget";
+import {
+  cn,
+  formatCurrency,
+  formatDateOnly,
+  getApiErrorMessage,
+} from "@/lib/utils";
 import { cardPaymentService } from "@/services/cardPaymentService";
 import type { Account } from "@/types/account";
 import type { BillingCycle } from "@/types/billingCycle";
@@ -69,6 +79,7 @@ export default function PayCardDialog({
   const [markStatementPaid, setMarkStatementPaid] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   const sourceAccounts = useMemo(
     () =>
@@ -93,25 +104,58 @@ export default function PayCardDialog({
     [installments, currency],
   );
 
-  const statementCycle = useMemo(() => {
-    return [...cycles]
-      .filter((cycle) => cycle.statementRegisteredAt)
-      .filter((cycle) =>
-        currency === "USD"
-          ? cycle.bankAmountUsd !== null
-          : cycle.bankAmount !== null,
-      )
-      .sort(
-        (a, b) =>
-          new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime(),
-      )[0];
-  }, [cycles, currency]);
+  const statementTarget = useMemo(
+    () => resolveStatementTarget(cycles, currency),
+    [cycles, currency],
+  );
 
-  const statementAmount = statementCycle
-    ? currency === "USD"
-      ? statementCycle.bankAmountUsd
-      : statementCycle.bankAmount
-    : null;
+  const statementAmount = statementTarget?.statementAmount ?? null;
+
+  const statementInstallments = useMemo(
+    () =>
+      statementTarget
+        ? currencyInstallments.filter((installment) =>
+            isInStatementWindow(statementTarget, installment.dueDate),
+          )
+        : [],
+    [currencyInstallments, statementTarget],
+  );
+
+  const upcomingInstallments = useMemo(() => {
+    const horizon = new Date();
+    horizon.setDate(horizon.getDate() + 15);
+
+    return currencyInstallments.filter(
+      (installment) =>
+        !statementInstallments.some((item) => item.id === installment.id) &&
+        new Date(installment.dueDate).getTime() <= horizon.getTime(),
+    );
+  }, [currencyInstallments, statementInstallments]);
+
+  const visibleInstallments = useMemo(() => {
+    if (!statementTarget || showAll) return currencyInstallments;
+
+    const ids = new Set(
+      [...statementInstallments, ...upcomingInstallments].map(
+        (installment) => installment.id,
+      ),
+    );
+
+    return currencyInstallments.filter((installment) => ids.has(installment.id));
+  }, [
+    currencyInstallments,
+    statementTarget,
+    showAll,
+    statementInstallments,
+    upcomingInstallments,
+  ]);
+
+  const statementTotal = statementInstallments.reduce(
+    (sum, installment) => sum + installment.remaining,
+    0,
+  );
+
+  const hiddenCount = currencyInstallments.length - visibleInstallments.length;
 
   const allocatedTotal = useMemo(
     () =>
@@ -135,6 +179,7 @@ export default function PayCardDialog({
     setDate(toDateTimeLocal(new Date()));
     setDescription("");
     setMarkStatementPaid(false);
+    setShowAll(false);
     setLoading(true);
 
     cardPaymentService
@@ -155,6 +200,7 @@ export default function PayCardDialog({
   useEffect(() => {
     setSelected({});
     setMarkStatementPaid(false);
+    setShowAll(false);
   }, [currency]);
 
   const toggleInstallment = (installment: PendingInstallment) => {
@@ -224,7 +270,7 @@ export default function PayCardDialog({
         date,
         extra: Number(extra) || 0,
         description: description.trim() || undefined,
-        billingCycleId: markStatementPaid ? statementCycle?.id : null,
+        billingCycleId: markStatementPaid ? statementTarget?.cycle.id : null,
         markStatementPaid,
         allocations,
       });
@@ -240,8 +286,9 @@ export default function PayCardDialog({
   };
 
   const canMarkStatement =
-    Boolean(statementCycle) &&
+    Boolean(statementTarget?.isRegistered) &&
     statementAmount !== null &&
+    (statementTarget?.remaining ?? 0) > 0 &&
     total >= statementAmount;
 
   return (
@@ -312,15 +359,48 @@ export default function PayCardDialog({
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium">
-                Cuotas pendientes ({currency})
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {loading
-                  ? "Cargando…"
-                  : `${currencyInstallments.length} pendientes`}
-              </p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-0.5">
+                <p className="text-sm font-medium">
+                  {statementTarget
+                    ? statementTarget.isRegistered
+                      ? `Cuotas del estado (${currency})`
+                      : `Cuotas del próximo estado (${currency})`
+                    : `Cuotas pendientes (${currency})`}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {loading
+                    ? "Cargando…"
+                    : statementTarget
+                      ? `Vence ${formatDateOnly(statementTarget.windowEnd)}${
+                          statementTarget.windowStart
+                            ? ` · desde ${formatDateOnly(statementTarget.windowStart)}`
+                            : ""
+                        } · ${statementInstallments.length} cuotas · ${formatCurrency(statementTotal, currency)}`
+                      : `${currencyInstallments.length} pendientes`}
+                </p>
+                {!loading && statementTarget && hiddenCount > 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    {hiddenCount} fuera del estado
+                  </p>
+                ) : null}
+              </div>
+
+              {!loading &&
+              statementTarget &&
+              currencyInstallments.length > 0 &&
+              (showAll || hiddenCount > 0) ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setShowAll((value) => !value)}
+                >
+                  {showAll
+                    ? "Ver solo el estado"
+                    : `Ver todas (${currencyInstallments.length})`}
+                </Button>
+              ) : null}
             </div>
 
             <div className="max-h-64 overflow-y-auto rounded-lg border">
@@ -330,12 +410,30 @@ export default function PayCardDialog({
                 </p>
               ) : null}
 
-              {currencyInstallments.map((installment) => {
+              {!loading &&
+              currencyInstallments.length > 0 &&
+              visibleInstallments.length === 0 ? (
+                <p className="p-4 text-sm text-muted-foreground">
+                  No hay cuotas dentro del estado actual. Usa «Ver todas» para
+                  ver las {currencyInstallments.length} pendientes.
+                </p>
+              ) : null}
+
+              {visibleInstallments.map((installment) => {
                 const isSelected = selected[installment.id] !== undefined;
+                const inStatement = statementTarget
+                  ? isInStatementWindow(statementTarget, installment.dueDate)
+                  : false;
+
                 return (
                   <div
                     key={installment.id}
-                    className="flex items-center gap-3 border-b px-3 py-2 last:border-b-0"
+                    className={cn(
+                      "flex items-center gap-3 border-b border-l-2 px-3 py-2 last:border-b-0",
+                      inStatement
+                        ? "border-l-primary bg-primary/5"
+                        : "border-l-transparent",
+                    )}
                   >
                     <input
                       type="checkbox"
@@ -345,10 +443,22 @@ export default function PayCardDialog({
                     />
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">
-                        {installment.planDescription} · cuota{" "}
-                        {installment.number}/{installment.planInstallments}
-                      </p>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <p className="truncate text-sm font-medium">
+                          {installment.planDescription} · cuota{" "}
+                          {installment.number}/{installment.planInstallments}
+                        </p>
+                        {inStatement ? (
+                          <Badge
+                            variant="secondary"
+                            className="shrink-0 text-[10px]"
+                          >
+                            {statementTarget?.isRegistered
+                              ? "Estado actual"
+                              : "Próximo estado"}
+                          </Badge>
+                        ) : null}
+                      </div>
                       <p className="text-xs text-muted-foreground">
                         Vence {formatDateOnly(installment.dueDate)} · pendiente{" "}
                         {formatCurrency(installment.remaining, currency)}
@@ -428,15 +538,18 @@ export default function PayCardDialog({
             />
             <span>
               Marcar el estado de cuenta como pagado
-              {statementCycle ? (
+              {statementTarget?.isRegistered ? (
                 <span className="block text-xs text-muted-foreground">
-                  Vence {formatDateOnly(statementCycle.dueDate)} ·{" "}
+                  Vence {formatDateOnly(statementTarget.cycle.dueDate)} ·{" "}
                   {statementAmount !== null
                     ? formatCurrency(statementAmount, currency)
                     : "sin monto"}
-                  {!canMarkStatement
-                    ? " · el total del pago todavía no lo cubre"
-                    : ""}
+                  {statementTarget.remaining !== null &&
+                  statementTarget.remaining <= 0
+                    ? " · ya está pagado"
+                    : !canMarkStatement
+                      ? " · el total del pago todavía no lo cubre"
+                      : ""}
                 </span>
               ) : (
                 <span className="block text-xs text-muted-foreground">
