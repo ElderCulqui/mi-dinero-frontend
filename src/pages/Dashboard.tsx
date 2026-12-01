@@ -114,7 +114,7 @@ export default function Dashboard() {
           <CardTitle>Transacciones Recientes</CardTitle>
         </CardHeader>
         <CardContent>
-          <RecentTransacionts />
+          <RecentTransacionts refreshKey={refreshKey} />
         </CardContent>
       </Card>
 

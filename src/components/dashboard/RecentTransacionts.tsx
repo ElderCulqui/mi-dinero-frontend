@@ -7,7 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { ArrowDownLeft, ArrowUpLeft, Loader2, Undo2 } from 'lucide-react';
 
-export default function RecentTransacionts() {
+interface RecentTransaciontsProps {
+    refreshKey?: number;
+}
+
+export default function RecentTransacionts({
+    refreshKey = 0,
+}: RecentTransaciontsProps) {
     const navigate = useNavigate();
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const [loading, setLoading] = useState(true);
@@ -48,7 +54,7 @@ export default function RecentTransacionts() {
         return () => {
             cancelled = true;
         };
-    }, [reloadKey]);
+    }, [reloadKey, refreshKey]);
 
     return (
         <Card>
