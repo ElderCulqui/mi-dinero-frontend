@@ -9,7 +9,7 @@ import {
 import { Badge } from "../ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Loader2, MoreHorizontal, Pencil, ReceiptText, Trash2, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
@@ -20,6 +20,7 @@ interface TransactionsTableProps {
     transactions: Transaction[];
     pagination: TransactionPagination;
     loading?: boolean;
+    hasFilters?: boolean;
     onSplit: (transaction: Transaction) => void;
     onEdit: (transaction: Transaction) => void;
     onDelete: (transaction: Transaction) => Promise<void> | void;
@@ -265,6 +266,7 @@ export default function TransactionsTable({
     transactions,
     pagination,
     loading = false,
+    hasFilters = false,
     onEdit,
     onSplit,
     onDelete,
@@ -275,14 +277,14 @@ export default function TransactionsTable({
     const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
 
-    const handleRequestDelete = (transaction: Transaction) => {
+    const handleRequestDelete = useCallback((transaction: Transaction) => {
         setTransactionToDelete(transaction);
         setDeleteDialogOpen(true);
-    }
+    }, []);
 
     const columns = useMemo(
         () => createColumns(onEdit, handleRequestDelete, onSplit),
-        [onEdit],
+        [onEdit, handleRequestDelete, onSplit],
     );
 
     const table = useTable({
@@ -370,7 +372,9 @@ export default function TransactionsTable({
                                     <div className="flex flex-col items-center gap-2 text-muted-foreground">
                                         <ReceiptText className="h-10 w-10" />
                                         <span>
-                                            No hay transacciones registradas.
+                                            {hasFilters
+                                                ? "No hay transacciones con esos filtros."
+                                                : "No hay transacciones registradas."}
                                         </span>
                                     </div>
                                 </TableCell>
@@ -393,7 +397,9 @@ export default function TransactionsTable({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-muted-foreground">
                 {pagination.total === 0
-                    ? "No hay transacciones"
+                    ? hasFilters
+                        ? "No hay transacciones con esos filtros"
+                        : "No hay transacciones"
                     : `Mostrando ${firstItem}-${lastItem} de ${pagination.total} transacciones`}
                 </p>
 

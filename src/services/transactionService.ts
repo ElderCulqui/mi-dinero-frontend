@@ -3,15 +3,11 @@ import { fromMinor, toMinor } from "@/lib/money";
 import type { 
     Transaction,
     TransactionFormData,
+    TransactionQueryParams,
     TransactionsResponse,
 } from "@/types/transaction";
 
 const path = "/transactions";
-
-interface GetTransactionsParams {
-    page?: number;
-    pageSize?: number;
-}
 
 const normalize = (transaction: Transaction): Transaction => ({
     ...transaction,
@@ -26,7 +22,7 @@ const toPayload = (transactionData: TransactionFormData) => ({
 
 export const transactionService = {
     getAll: async (
-        params?: GetTransactionsParams,
+        params?: TransactionQueryParams,
     ): Promise<TransactionsResponse> => {
         const { data } = await api.get<
             TransactionsResponse | Transaction[]

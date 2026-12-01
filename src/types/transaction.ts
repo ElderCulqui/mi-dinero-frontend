@@ -46,6 +46,24 @@ export type TransactionPagination = Pagination;
 
 export type TransactionsResponse = PaginatedResponse<Transaction>;
 
+export interface TransactionQueryParams {
+  page?: number;
+  pageSize?: number;
+  accountId?: number;
+  categoryId?: number;
+  type?: TransactionType;
+  from?: string;
+  to?: string;
+}
+
+export interface TransactionFilterValue {
+  accountId: string;
+  categoryId: string;
+  type: "all" | TransactionType;
+  from: string;
+  to: string;
+}
+
 export const transactionSchema = z.object({
   accountId: z
     .number({ error: "Selecciona una cuenta" })
