@@ -1,5 +1,3 @@
-import { endOfMonth, format, startOfMonth, subDays, subMonths } from "date-fns";
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,47 +8,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  dateRangePresets,
+  presetRange,
+  type DateRangePreset,
+} from "@/lib/dateRange";
 import { emptyTransactionFilters } from "@/lib/transactionFilters";
 import type { Account } from "@/types/account";
 import type { Category } from "@/types/category";
 import type { TransactionFilterValue } from "@/types/transaction";
 
 const ALL = "all";
-
-const presets = [
-  { id: "current-month", label: "Este mes" },
-  { id: "previous-month", label: "Mes anterior" },
-  { id: "last-30", label: "Últimos 30 días" },
-] as const;
-
-type PresetId = (typeof presets)[number]["id"];
-
-const toDateInput = (date: Date) => format(date, "yyyy-MM-dd");
-
-const presetRange = (preset: PresetId) => {
-  const today = new Date();
-
-  if (preset === "previous-month") {
-    const previousMonth = subMonths(today, 1);
-
-    return {
-      from: toDateInput(startOfMonth(previousMonth)),
-      to: toDateInput(endOfMonth(previousMonth)),
-    };
-  }
-
-  if (preset === "last-30") {
-    return {
-      from: toDateInput(subDays(today, 29)),
-      to: toDateInput(today),
-    };
-  }
-
-  return {
-    from: toDateInput(startOfMonth(today)),
-    to: toDateInput(endOfMonth(today)),
-  };
-};
 
 interface TransactionFiltersProps {
   value: TransactionFilterValue;
@@ -89,7 +57,7 @@ export default function TransactionFilters({
     onChange({ ...value, type: nextType, categoryId });
   };
 
-  const applyPreset = (preset: PresetId) => {
+  const applyPreset = (preset: DateRangePreset) => {
     onChange({ ...value, ...presetRange(preset) });
   };
 
@@ -180,7 +148,7 @@ export default function TransactionFilters({
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          {presets.map((preset) => (
+          {dateRangePresets.map((preset) => (
             <Button
               key={preset.id}
               type="button"

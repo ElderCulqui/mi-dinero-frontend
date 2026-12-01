@@ -12,6 +12,7 @@ import {
 } from "../components/ui/card";
 import ExchangeRateCard from "@/components/ExchangeRateCard";
 import RecentTransacionts from "@/components/dashboard/RecentTransacionts";
+import CategorySpendingCard from "@/components/reports/CategorySpendingCard";
 import { formatCurrency, getApiErrorMessage } from "@/lib/utils";
 import { accountService } from "@/services/accountService";
 import { reportService } from "@/services/reportService";
@@ -132,6 +133,8 @@ export default function Dashboard() {
 
         <ExchangeRateCard />
       </div>
+
+      <CategorySpendingCard />
 
       <Card>
         <CardHeader>

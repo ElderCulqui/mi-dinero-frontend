@@ -3,6 +3,7 @@ import { Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import AppLayout from "@/components/layouts/AppLayout";
+import CardStatusSection from "@/components/reports/CardStatusSection";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -169,6 +170,8 @@ export default function LiquidityReport() {
         </div>
       }
     >
+      <CardStatusSection />
+
       {loading ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
